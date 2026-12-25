@@ -381,6 +381,10 @@ export function createAppAuth({
         ipAddressHeaders: getClientIpHeaderNames(env),
         trustedProxies: readClientIpSettings(env)?.trustedProxies,
       },
+      // Another Better Auth app on the parent domain (app.rekanto.pet) sets
+      // cookies for .rekanto.pet, which reach this site too. Under the default
+      // names they would shadow this app's own session.
+      cookiePrefix: "signudoc",
       // Secure cookies whenever the site is served over HTTPS, which is
       // always in production except for a build run on localhost.
       useSecureCookies: baseURL.startsWith("https://"),

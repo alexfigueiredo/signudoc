@@ -316,7 +316,7 @@ test("a sender sends a PDF and a recipient signs it", async ({
 
     await staleContext.addCookies([
       {
-        name: "better-auth.session_token",
+        name: "signudoc.session_token",
         url: baseURL ?? "",
         value: "no-such-session.c2lnbmF0dXJl",
       },
