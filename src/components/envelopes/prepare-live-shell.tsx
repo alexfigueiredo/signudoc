@@ -46,6 +46,14 @@ import {
 } from "@/lib/field-choices";
 import { getInitials } from "@/lib/initials";
 import {
+  MAX_AUTOMATIC_INITIALS,
+  planInitialsLikeThis,
+  planInitialsOnEveryPage,
+  readInitialsCoverage,
+  type InitialsCoverage,
+  type PlannedInitials,
+} from "@/lib/initials-on-every-page";
+import {
   releaseStaleFocusForCanvas,
   shouldDeleteSelectedFieldOnKeydown,
 } from "@/lib/prepare-shortcuts";
@@ -63,6 +71,7 @@ import {
 } from "@/lib/schemas/field";
 import { CanvasShell } from "@/components/layout/canvas-shell";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -180,6 +189,8 @@ type FieldEditorProps = {
   onAddCheckbox: () => void;
   onAddRadioButton: () => void;
   onDelete: () => void;
+  /** Initials only, on a document with more than one page. */
+  onRepeatOnEveryPage?: () => void;
   onSetDateFormat: (dateFormat: DateFormat) => void;
   onSetLabel: (label: string | undefined) => void;
   onSetOptions: (options: string[]) => void;
@@ -334,6 +345,9 @@ function newLocalId() {
 
 const genericSubmitError = "Algo deu errado. Tente novamente.";
 const autosaveDelayMs = 450;
+// The browser refuses a request that outlives its page (keepalive) when the
+// body is larger than 64 KiB.
+const MAX_KEEPALIVE_BODY_BYTES = 60 * 1024;
 
 function buildLiveSigners(
   signers: PrepareEditorRecord["signers"],
@@ -570,6 +584,12 @@ function PrepareLiveShellContent({
   const [fields, setFields] = useState<PrepareField[]>(initialFields);
   const [isMobileToolsOpen, setIsMobileToolsOpen] = useState(false);
   const openMobileToolsRef = useRef<HTMLButtonElement>(null);
+  // The initials last taken off every page, for "Desfazer".
+  const [removedInitials, setRemovedInitials] = useState<PrepareField[] | null>(
+    null,
+  );
+  // What the last change to the initials of every page did.
+  const [initialsMessage, setInitialsMessage] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isContinuing, setIsContinuing] = useState(false);
@@ -644,6 +664,10 @@ function PrepareLiveShellContent({
           addRadioButton(selectedField.id, setFields, setSelectedFieldId),
         onDelete: () =>
           deleteField(selectedField.id, setFields, setSelectedFieldId),
+        onRepeatOnEveryPage:
+          selectedField.type === "initials" && pageCount > 1
+            ? () => repeatInitialsOnEveryPage(selectedField.id)
+            : undefined,
         onSetDateFormat: (dateFormat: DateFormat) =>
           setDateFormat(selectedField.id, dateFormat, setFields),
         onSetLabel: (label: string | undefined) =>
@@ -660,6 +684,87 @@ function PrepareLiveShellContent({
         },
       }
     : null;
+
+  const signerIds = signers.map((signer) => signer.id);
+  const initialsCoverage = readInitialsCoverage({
+    fields,
+    pageCount,
+    signerIds,
+  });
+  const initialsFields = fields.filter((field) => field.type === "initials");
+  const initialsPanel = {
+    coverage: initialsCoverage,
+    initialsCount: initialsFields.length,
+    message: initialsMessage,
+    missingNames: signers
+      .filter((signer) => initialsCoverage.missingSignerIds.includes(signer.id))
+      .map((signer) => signer.name),
+    onAdd: addInitialsOnEveryPage,
+    onRemove: removeAllInitials,
+    onUndoRemove: removedInitials ? restoreRemovedInitials : null,
+    pageCount,
+    signerCount: signers.length,
+  };
+
+  function addInitialsOnEveryPage() {
+    const planned = planInitialsOnEveryPage({
+      fields: currentFieldsRef.current,
+      pages: record.pages,
+      signerIds,
+    });
+
+    setFields((currentFields) => [
+      ...currentFields,
+      ...planned.map(buildPlannedInitials),
+    ]);
+    setRemovedInitials(null);
+    setInitialsMessage(null);
+    setArmedTool(null);
+    setSelectedFieldId(null);
+  }
+
+  function removeAllInitials() {
+    setFields((currentFields) =>
+      currentFields.filter((field) => field.type !== "initials"),
+    );
+    setRemovedInitials(initialsFields);
+    setInitialsMessage(
+      initialsFields.length === 1
+        ? "1 rubrica removida."
+        : `${String(initialsFields.length)} rubricas removidas.`,
+    );
+    setSelectedFieldId(null);
+  }
+
+  function restoreRemovedInitials() {
+    const removed = removedInitials ?? [];
+
+    setFields((currentFields) => {
+      const currentIds = new Set(currentFields.map((field) => field.id));
+
+      return [
+        ...currentFields,
+        ...removed.filter((field) => !currentIds.has(field.id)),
+      ];
+    });
+    setRemovedInitials(null);
+    setInitialsMessage(null);
+  }
+
+  function repeatInitialsOnEveryPage(fieldId: string) {
+    const { added, moved, skipped } = planInitialsLikeThis({
+      fieldId,
+      fields: currentFieldsRef.current,
+      pages: record.pages,
+    });
+
+    setFields((currentFields) => [
+      ...currentFields.map((field) => ({ ...field, ...moved.get(field.id) })),
+      ...added.map(buildPlannedInitials),
+    ]);
+    setRemovedInitials(null);
+    setInitialsMessage(describeRepeatedInitials(skipped));
+  }
 
   useEffect(() => {
     let isActive = true;
@@ -730,13 +835,16 @@ function PrepareLiveShellContent({
       // saves again, instead of having its next save refused.
       saveChainRef.current = saveChainRef.current.then(async () => {
         try {
+          const body = JSON.stringify({
+            ...buildFieldRequest(unsaved),
+            expectedRevision: fieldsRevisionRef.current,
+          });
           const response = await fetch(fieldsUrl, {
-            body: JSON.stringify({
-              ...buildFieldRequest(unsaved),
-              expectedRevision: fieldsRevisionRef.current,
-            }),
+            body,
             headers: { "content-type": "application/json" },
-            keepalive: true,
+            // A long list is sent without it: that still arrives when a
+            // link inside the app is what closed the editor.
+            keepalive: new Blob([body]).size <= MAX_KEEPALIVE_BODY_BYTES,
             method: "PUT",
           });
 
@@ -1239,6 +1347,10 @@ function PrepareLiveShellContent({
             </div>
           </div>
 
+          <div className="lg:hidden">
+            <InitialsOnEveryPagePanel {...initialsPanel} />
+          </div>
+
           {/* Not a status region: the page has one, for "Saved". */}
           {choiceProblemMessage ? (
             <p aria-live="polite" className="notice notice-warning">
@@ -1435,6 +1547,8 @@ function PrepareLiveShellContent({
                 )}
               </div>
             </section>
+
+            <InitialsOnEveryPagePanel {...initialsPanel} />
 
             <SelectedSignerPanel
               armedTool={armedTool}
@@ -1696,6 +1810,99 @@ function SignerCard({
   );
 }
 
+/**
+ * Turns initials on every page on and off, for every signer at once. The box
+ * is ticked only while every signer has initials on every page; when a
+ * signer was added since, or some were deleted, it says who lacks them.
+ */
+function InitialsOnEveryPagePanel({
+  coverage,
+  initialsCount,
+  message,
+  missingNames,
+  onAdd,
+  onRemove,
+  onUndoRemove,
+  pageCount,
+  signerCount,
+}: {
+  coverage: InitialsCoverage;
+  initialsCount: number;
+  message: string | null;
+  missingNames: readonly string[];
+  onAdd: () => void;
+  onRemove: () => void;
+  onUndoRemove: (() => void) | null;
+  pageCount: number;
+  signerCount: number;
+}) {
+  const id = useId();
+  const isOn = coverage.kind === "all";
+  const isTooMany =
+    !isOn && initialsCount + coverage.missing > MAX_AUTOMATIC_INITIALS;
+  const pages =
+    pageCount === 1 ? "na página" : `nas ${String(pageCount)} páginas`;
+
+  return (
+    <section className="panel space-y-2 rounded-[1.25rem] p-4">
+      <div className="flex items-start gap-3 px-1">
+        <Checkbox
+          aria-describedby={`${id}-help`}
+          checked={isOn}
+          className="mt-0.5"
+          disabled={isTooMany}
+          id={id}
+          onCheckedChange={(checked) =>
+            checked === true ? onAdd() : onRemove()
+          }
+        />
+        <label className="text-sm font-bold text-(--fg)" htmlFor={id}>
+          Rubrica em todas as páginas
+        </label>
+      </div>
+      <p
+        className="px-1 text-xs leading-5 text-(--secondary)"
+        id={`${id}-help`}
+      >
+        {isTooMany
+          ? `Este documento precisaria de ${(initialsCount + coverage.missing).toLocaleString("pt-BR")} rubricas, e o limite é ${MAX_AUTOMATIC_INITIALS.toLocaleString("pt-BR")}. Posicione manualmente só as necessárias.`
+          : isOn
+            ? `${signerCount === 1 ? "O signatário rubrica" : `Os ${String(signerCount)} signatários rubricam`} ${pages}. Desmarcar remove todas as rubricas do documento.`
+            : `Adiciona a rubrica de cada signatário no rodapé de cada página.`}
+      </p>
+      {coverage.kind === "some" && !isTooMany ? (
+        <div className="notice notice-warning px-3 py-2.5 text-xs">
+          <p>
+            {coverage.missing === 1
+              ? "Falta 1 rubrica"
+              : `Faltam ${String(coverage.missing)} rubricas`}{" "}
+            de {missingNames.join(", ")}.
+          </p>
+          <button
+            className="mt-1 min-h-8 font-bold underline"
+            onClick={onAdd}
+            type="button"
+          >
+            Completar
+          </button>
+        </div>
+      ) : null}
+      <div aria-live="polite" className="px-1 text-xs text-(--secondary)">
+        {message ? <p className="inline">{message}</p> : null}
+        {onUndoRemove ? (
+          <button
+            className="ml-2 min-h-8 font-bold text-(--accent-ink) underline"
+            onClick={onUndoRemove}
+            type="button"
+          >
+            Desfazer
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 function EmptyFieldInspector({
   armedTool,
   selectedSigner,
@@ -1836,6 +2043,7 @@ function FieldEditor({
   onAddCheckbox,
   onAddRadioButton,
   onDelete,
+  onRepeatOnEveryPage,
   onSetDateFormat,
   onSetLabel,
   onSetOptions,
@@ -2154,6 +2362,22 @@ function FieldEditor({
           </div>
         ) : null}
 
+        {onRepeatOnEveryPage ? (
+          <div>
+            <button
+              className="btn-quiet w-full"
+              onClick={onRepeatOnEveryPage}
+              type="button"
+            >
+              Repetir em todas as páginas
+            </button>
+            <p className="mt-1.5 px-1 text-xs leading-5 text-(--tertiary)">
+              Coloca a rubrica deste signatário nesta mesma posição e tamanho
+              nas outras páginas.
+            </p>
+          </div>
+        ) : null}
+
         <Button
           className="w-full bg-(--danger-soft) text-(--danger) hover:bg-[#fbd9d6]"
           onClick={onDelete}
@@ -2165,6 +2389,28 @@ function FieldEditor({
       </div>
     </section>
   );
+}
+
+function buildPlannedInitials(planned: PlannedInitials): PrepareField {
+  return {
+    ...planned,
+    id: newLocalId(),
+    required: true,
+    type: "initials",
+  };
+}
+
+/** What repeating one field's place did, naming the pages it left alone. */
+function describeRepeatedInitials(skipped: readonly number[]) {
+  if (skipped.length === 0) {
+    return "Rubrica repetida em todas as páginas.";
+  }
+
+  const shown = skipped.slice(0, 5).join(", ");
+  const rest =
+    skipped.length > 5 ? ` e mais ${String(skipped.length - 5)}` : "";
+
+  return `Rubrica repetida, exceto ${skipped.length === 1 ? "na página" : "nas páginas"} ${shown}${rest}: já há outro campo nessa posição.`;
 }
 
 function handleToolSelect(

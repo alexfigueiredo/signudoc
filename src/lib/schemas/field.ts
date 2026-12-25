@@ -379,6 +379,16 @@ const drawnSignatureSubmissionSchema = z.object({
     ),
 });
 
+// A drawing used in several fields is sent once. The other fields name the
+// one that carries it, so initials on every page of a long document do not
+// add up to more than a request may hold.
+const repeatedSignatureSubmissionSchema = z.object({
+  fieldId: idSchema,
+  type: z.enum(["signature", "initials"]),
+  inputMethod: z.literal("drawn"),
+  sameImageAsFieldId: idSchema,
+});
+
 const textSubmissionSchema = z.object({
   fieldId: idSchema,
   type: z.literal("text"),
@@ -414,6 +424,7 @@ const radioSubmissionSchema = z.object({
 export const signingFieldSubmissionSchema = z.union([
   typedSignatureSubmissionSchema,
   drawnSignatureSubmissionSchema,
+  repeatedSignatureSubmissionSchema,
   textSubmissionSchema,
   checkboxSubmissionSchema,
   numberSubmissionSchema,
@@ -436,6 +447,29 @@ export const signingSubmissionSchema = z.object({
     })
     .optional(),
 });
+
+/**
+ * The image a drawn field was submitted with, its own or that of the field
+ * it names. Null when that field is missing or carries no image itself.
+ */
+export function findSubmittedImage(
+  submission: SigningFieldSubmission,
+  submissions: readonly SigningFieldSubmission[],
+): string | null {
+  if ("imageDataUrl" in submission) {
+    return submission.imageDataUrl;
+  }
+
+  if (!("sameImageAsFieldId" in submission)) {
+    return null;
+  }
+
+  const source = submissions.find(
+    (entry) => entry.fieldId === submission.sameImageAsFieldId,
+  );
+
+  return source && "imageDataUrl" in source ? source.imageDataUrl : null;
+}
 
 export type FieldPlacement = z.infer<typeof fieldPlacementSchema>;
 export type FieldRecord = z.infer<typeof fieldRecordSchema>;

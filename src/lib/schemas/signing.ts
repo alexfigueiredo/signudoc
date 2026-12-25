@@ -54,6 +54,11 @@ export const signingCurrentFieldSchema = signingFieldBaseSchema.extend({
 export const signingVisibleFieldSchema = signingFieldBaseSchema.extend({
   checked: z.boolean().nullable().optional(),
   imageDataUrl: z.string().trim().min(1).nullable().optional(),
+  /**
+   * Another visible field with the same image, which carries it: a drawing
+   * repeated on every page is sent to the browser once.
+   */
+  sameImageAsFieldId: idSchema.nullable().optional(),
   inputMethod: fieldInputMethodSchema.nullable().optional(),
   signatureFont: z.enum(signatureFonts).nullable().optional(),
   signerName: nameSchema,

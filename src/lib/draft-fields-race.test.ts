@@ -413,61 +413,78 @@ function createDraftDb() {
     }
 
     if (sql.startsWith("INSERT INTO fields")) {
-      const signerId = String(values[2]);
-      const targetEnvelopeId = String(values[1]);
-      const signer = state.signers.find(
-        (entry) =>
-          entry.id === signerId && entry.envelopeId === targetEnvelopeId,
-      );
+      const targetEnvelopeId = String(values[0]);
+      const entries = JSON.parse(String(values[1])) as Array<{
+        created_at: number;
+        group_id?: string;
+        height: number;
+        id: string;
+        label?: string;
+        options?: string[];
+        page: number;
+        required: boolean;
+        signer_id: string;
+        type: MockField["type"];
+        updated_at: number;
+        width: number;
+        x: number;
+        y: number;
+      }>;
 
-      if (!signer) {
-        const error = Object.assign(
-          new Error(
-            'insert or update on table "fields" violates foreign key constraint "fields_signer_envelope_fk"',
-          ),
-          {
-            code: "23503",
-            constraint: "fields_signer_envelope_fk",
-          },
+      for (const entry of entries) {
+        const signer = state.signers.find(
+          (candidate) =>
+            candidate.id === entry.signer_id &&
+            candidate.envelopeId === targetEnvelopeId,
         );
 
-        throw error;
-      }
+        if (!signer) {
+          const error = Object.assign(
+            new Error(
+              'insert or update on table "fields" violates foreign key constraint "fields_signer_envelope_fk"',
+            ),
+            {
+              code: "23503",
+              constraint: "fields_signer_envelope_fk",
+            },
+          );
 
-      if (signer.role === "approver") {
-        const error = Object.assign(new Error("An approver has no fields."), {
-          code: "23514",
+          throw error;
+        }
+
+        if (signer.role === "approver") {
+          const error = Object.assign(new Error("An approver has no fields."), {
+            code: "23514",
+          });
+
+          throw error;
+        }
+
+        state.fields.push({
+          checked: null,
+          createdAt: entry.created_at,
+          envelopeId: targetEnvelopeId,
+          groupId: entry.group_id ?? null,
+          height: entry.height,
+          id: entry.id,
+          imageKey: null,
+          inputMethod: null,
+          label: entry.label ?? null,
+          options: entry.options ?? null,
+          page: entry.page,
+          required: entry.required,
+          signerId: entry.signer_id,
+          submittedAt: null,
+          type: entry.type,
+          updatedAt: entry.updated_at,
+          value: null,
+          width: entry.width,
+          x: entry.x,
+          y: entry.y,
         });
-
-        throw error;
       }
 
-      state.fields.push({
-        checked: null,
-        createdAt: Number(values[11]),
-        envelopeId: targetEnvelopeId,
-        groupId: (values[14] as string | null) ?? null,
-        height: Number(values[8]),
-        id: String(values[0]),
-        imageKey: null,
-        inputMethod: null,
-        label: (values[10] as string | null) ?? null,
-        options: values[13]
-          ? (JSON.parse(String(values[13])) as string[])
-          : null,
-        page: Number(values[4]),
-        required: Boolean(values[9]),
-        signerId,
-        submittedAt: null,
-        type: values[3] as MockField["type"],
-        updatedAt: Number(values[12]),
-        value: null,
-        width: Number(values[7]),
-        x: Number(values[5]),
-        y: Number(values[6]),
-      });
-
-      return queryResult([], 1);
+      return queryResult([], entries.length);
     }
 
     if (

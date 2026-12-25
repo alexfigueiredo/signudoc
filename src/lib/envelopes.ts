@@ -51,6 +51,7 @@ import {
   replaceFieldsSchema,
   type FieldRecord,
   type ReplaceFieldsResponse,
+  type FieldPlacement,
 } from "./schemas/field.ts";
 import {
   correctSentSignerResponseSchema,
@@ -1071,61 +1072,17 @@ export async function copyEnvelopeToDraft(
         );
       }
 
-      for (const [index, field] of fields.entries()) {
-        await tx.query(
-          `
-            INSERT INTO fields (
-              id,
-              envelope_id,
-              signer_id,
-              type,
-              page,
-              x,
-              y,
-              width,
-              height,
-              required,
-              label,
-              input_method,
-              value,
-              image_key,
-              checked,
-              submitted_at,
-              created_at,
-              updated_at,
-              options,
-              group_id,
-              date_format,
-              selection_rule,
-              selection_count
-            ) VALUES (
-              $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NULL, NULL, NULL, NULL, NULL, $12, $13, $14::jsonb, $15, $16, $17, $18
-            )
-          `,
-          [
-            randomUUID(),
-            newEnvelopeId,
-            signerIdBySourceId.get(field.signerId),
-            field.type,
-            field.page,
-            field.x,
-            field.y,
-            field.width,
-            field.height,
-            field.required,
-            field.label ?? null,
-            now + index,
-            now,
-            field.type === "dropdown" && field.options !== undefined
-              ? JSON.stringify(field.options)
-              : null,
-            field.groupId ?? null,
-            field.type === "date" ? (field.dateFormat ?? null) : null,
-            field.selectionRule ?? null,
-            field.selectionCount ?? null,
-          ],
-        );
-      }
+      await insertDraftFields(
+        tx,
+        newEnvelopeId,
+        fields.map((field, index) => ({
+          ...field,
+          createdAt: now + index,
+          id: randomUUID(),
+          signerId: signerIdBySourceId.get(field.signerId),
+          updatedAt: now,
+        })),
+      );
 
       await recordAuditEvent(
         {
@@ -4503,6 +4460,84 @@ async function voidSentEnvelopeOnce(
   });
 }
 
+/**
+ * Adds a draft's fields, with nothing filled in, all in one statement: the
+ * editor saves the whole list each time, and initials on every page can make
+ * it hundreds long.
+ */
+async function insertDraftFields(
+  tx: DbExecutor,
+  envelopeId: string,
+  fields: readonly (Omit<FieldPlacement, "envelopeId" | "id" | "signerId"> & {
+    createdAt: number;
+    id: string;
+    signerId: string | undefined;
+    updatedAt: number;
+  })[],
+) {
+  if (fields.length === 0) {
+    return;
+  }
+
+  await tx.query(
+    `
+      INSERT INTO fields (
+        id, envelope_id, signer_id, type, page, x, y, width, height,
+        required, label, created_at, updated_at, options, group_id,
+        date_format, selection_rule, selection_count
+      )
+      SELECT
+        entry.id, $1, entry.signer_id, entry.type, entry.page, entry.x,
+        entry.y, entry.width, entry.height, entry.required, entry.label,
+        entry.created_at, entry.updated_at, entry.options, entry.group_id,
+        entry.date_format, entry.selection_rule, entry.selection_count
+      FROM jsonb_to_recordset($2::jsonb) AS entry(
+        id text,
+        signer_id text,
+        type text,
+        page integer,
+        x real,
+        y real,
+        width real,
+        height real,
+        required boolean,
+        label text,
+        created_at bigint,
+        updated_at bigint,
+        options jsonb,
+        group_id text,
+        date_format text,
+        selection_rule text,
+        selection_count integer
+      )
+    `,
+    [
+      envelopeId,
+      JSON.stringify(
+        fields.map((field) => ({
+          created_at: field.createdAt,
+          date_format: field.type === "date" ? field.dateFormat : undefined,
+          group_id: field.groupId,
+          height: field.height,
+          id: field.id,
+          label: field.label,
+          options: field.type === "dropdown" ? field.options : undefined,
+          page: field.page,
+          required: field.required,
+          selection_count: field.selectionCount,
+          selection_rule: field.selectionRule,
+          signer_id: field.signerId,
+          type: field.type,
+          updated_at: field.updatedAt,
+          width: field.width,
+          x: field.x,
+          y: field.y,
+        })),
+      ),
+    ],
+  );
+}
+
 export async function replaceDraftEnvelopeFields(
   userId: string,
   envelopeId: string,
@@ -4605,61 +4640,15 @@ export async function replaceDraftEnvelopeFields(
       [envelopeId],
     );
 
-    for (const [index, field] of preparedFields.entries()) {
-      await tx.query(
-        `
-          INSERT INTO fields (
-            id,
-            envelope_id,
-            signer_id,
-            type,
-            page,
-            x,
-            y,
-            width,
-            height,
-            required,
-            label,
-            input_method,
-            value,
-            image_key,
-            checked,
-            submitted_at,
-            created_at,
-            updated_at,
-            options,
-            group_id,
-            date_format,
-            selection_rule,
-            selection_count
-          ) VALUES (
-            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NULL, NULL, NULL, NULL, NULL, $12, $13, $14::jsonb, $15, $16, $17, $18
-          )
-        `,
-        [
-          field.id,
-          envelopeId,
-          field.signerId,
-          field.type,
-          field.page,
-          field.x,
-          field.y,
-          field.width,
-          field.height,
-          field.required,
-          field.label ?? null,
-          existingFieldMetadata.get(field.id) ?? updatedAt + index,
-          field.updatedAt,
-          field.type === "dropdown"
-            ? JSON.stringify(field.options ?? [])
-            : null,
-          field.groupId ?? null,
-          field.type === "date" ? (field.dateFormat ?? null) : null,
-          field.selectionRule ?? null,
-          field.selectionCount ?? null,
-        ],
-      );
-    }
+    await insertDraftFields(
+      tx,
+      envelopeId,
+      preparedFields.map((field, index) => ({
+        ...field,
+        createdAt: existingFieldMetadata.get(field.id) ?? updatedAt + index,
+        options: field.options ?? [],
+      })),
+    );
 
     const updated = await tx.query<{ fields_revision: number }>(
       `

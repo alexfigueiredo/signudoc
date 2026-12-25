@@ -525,6 +525,8 @@ function buildSigningSubmissionPayload(
   { checkboxValues, signatureValues, textValues }: EnteredValues,
 ): SigningSubmission {
   const fields: SigningSubmission["fields"] = [];
+  // The field that carries each image, for the others that repeat it.
+  const fieldIdByImage = new Map<string, string>();
 
   for (const field of record.currentSignerFields) {
     if (field.type === "signature" || field.type === "initials") {
@@ -535,6 +537,19 @@ function buildSigningSubmissionPayload(
       }
 
       if (entry.inputMethod === "drawn" && entry.imageDataUrl) {
+        const sameImageAsFieldId = fieldIdByImage.get(entry.imageDataUrl);
+
+        if (sameImageAsFieldId) {
+          fields.push({
+            fieldId: field.id,
+            inputMethod: "drawn",
+            sameImageAsFieldId,
+            type: field.type,
+          });
+          continue;
+        }
+
+        fieldIdByImage.set(entry.imageDataUrl, field.id);
         fields.push({
           fieldId: field.id,
           imageDataUrl: entry.imageDataUrl,
@@ -615,6 +630,32 @@ function describeProviderProblem(
   }
 }
 
+/** Whether two entries put the same thing on the document. */
+function isSameEntry(
+  left: SignatureEntry | undefined,
+  right: SignatureEntry | null,
+) {
+  return (
+    left !== undefined &&
+    right !== null &&
+    left.inputMethod === right.inputMethod &&
+    left.value === right.value &&
+    (left.imageDataUrl ?? null) === (right.imageDataUrl ?? null) &&
+    left.signatureFont === right.signatureFont
+  );
+}
+
+function describePageCount(count: number) {
+  return count === 1 ? "1 página" : `${String(count)} páginas`;
+}
+
+function countPages(fields: readonly { page: number }[]) {
+  return new Set(fields.map((field) => field.page)).size;
+}
+
+// With more initials fields than this, the signer's list shows them as one.
+const MAX_LISTED_INITIALS = 3;
+
 function entryMode(entry: SignatureEntry | null | undefined) {
   return entry ? (entry.imageSource ?? entry.inputMethod) : null;
 }
@@ -688,6 +729,22 @@ export function SigningLiveShell({
       initials: null,
       signature: null,
     });
+  const [showsRepeatedInitials, setShowsRepeatedInitials] = useState(false);
+  const repeatInitialsRef = useRef<HTMLDivElement>(null);
+
+  // The confirmation covers part of the page, so it goes away by itself.
+  useEffect(() => {
+    if (!showsRepeatedInitials) {
+      return;
+    }
+
+    const timer = window.setTimeout(
+      () => setShowsRepeatedInitials(false),
+      6_000,
+    );
+
+    return () => window.clearTimeout(timer);
+  }, [showsRepeatedInitials]);
   const [signatureModal, setSignatureModal] =
     useState<SignatureModalState | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -737,9 +794,19 @@ export function SigningLiveShell({
   const pageCurrentFields = record.currentSignerFields.filter(
     (field) => field.page === activePage,
   );
-  const pageVisibleFields = record.visibleFields.filter(
-    (field) => field.page === activePage,
+  const visibleImages = new Map(
+    record.visibleFields.map((field) => [field.id, field.imageDataUrl]),
   );
+  const pageVisibleFields = record.visibleFields
+    .filter((field) => field.page === activePage)
+    .map((field) =>
+      field.sameImageAsFieldId
+        ? {
+            ...field,
+            imageDataUrl: visibleImages.get(field.sameImageAsFieldId),
+          }
+        : field,
+    );
   const enteredValues: EnteredValues = {
     checkboxValues,
     signatureValues,
@@ -787,6 +854,25 @@ export function SigningLiveShell({
       window.removeEventListener("pageshow", askAgainOnReturn);
     };
   }, [hasUnsubmittedEntries]);
+  const initialsFields = record.currentSignerFields.filter(
+    (field) => field.type === "initials",
+  );
+  // Once the signer has made their initials, the other fields that ask for
+  // them can take the same ones at once: the empty ones, and after a change
+  // also those that still hold the earlier initials.
+  const initialsToRepeat = reusableSignatureEntries.initials
+    ? initialsFields.filter(
+        (field) =>
+          !isSameEntry(
+            signatureValues[field.id],
+            reusableSignatureEntries.initials,
+          ),
+      )
+    : [];
+  const emptyInitials = initialsFields.filter(
+    (field) => !signatureValues[field.id],
+  );
+  const listsInitialsTogether = initialsFields.length > MAX_LISTED_INITIALS;
   // A group of radio buttons or of checkboxes is one question: it is listed
   // and counted once.
   const seenGroups = new Set<string>();
@@ -810,6 +896,9 @@ export function SigningLiveShell({
 
     return true;
   });
+  const listedSummaryFields = listsInitialsTogether
+    ? actionSummaryFields.filter((field) => field.type !== "initials")
+    : actionSummaryFields;
   const remainingFields = countAnswerableFields(
     record.currentSignerFields,
     (field) =>
@@ -979,6 +1068,28 @@ export function SigningLiveShell({
         (savedSignature && fieldType === "signature" ? "saved" : "typed"),
       type: fieldType,
     });
+  }
+
+  function repeatInitials() {
+    const entry = reusableSignatureEntries.initials;
+
+    if (!entry) {
+      return;
+    }
+
+    setSubmitError(null);
+    setSignatureValues((current) => ({
+      ...current,
+      ...Object.fromEntries(
+        initialsToRepeat.map((field) => [
+          field.id,
+          { ...entry, remember: false },
+        ]),
+      ),
+    }));
+    setShowsRepeatedInitials(true);
+    // The button goes away with the last field: focus stays by it.
+    repeatInitialsRef.current?.focus();
   }
 
   async function handleFinishSigning() {
@@ -1376,6 +1487,41 @@ export function SigningLiveShell({
               </div>
             </div>
 
+            {/* Kept on screen while the page scrolls: initials are often at
+                its foot. Always there, so what it says is announced. */}
+            <div
+              aria-live="polite"
+              className={
+                initialsToRepeat.length > 0 || showsRepeatedInitials
+                  ? "notice notice-accent sticky top-[4.75rem] z-10 flex flex-col gap-2 shadow-(--shadow-lift) outline-none sm:flex-row sm:items-center sm:justify-between"
+                  : "sr-only"
+              }
+              ref={repeatInitialsRef}
+              tabIndex={-1}
+            >
+              {initialsToRepeat.length > 0 ? (
+                <>
+                  <p>
+                    {emptyInitials.length > 0
+                      ? `Sua rubrica ainda falta em ${describePageCount(countPages(emptyInitials))}.`
+                      : `Outra rubrica sua está em ${describePageCount(countPages(initialsToRepeat))}.`}
+                  </p>
+                  <ShellButton
+                    className="min-h-11 shrink-0 px-4"
+                    onClick={repeatInitials}
+                    variant="secondary"
+                  >
+                    Aplicar a mesma rubrica em todas
+                  </ShellButton>
+                </>
+              ) : showsRepeatedInitials ? (
+                <p>
+                  Rubrica aplicada em{" "}
+                  {describePageCount(countPages(initialsFields))}.
+                </p>
+              ) : null}
+            </div>
+
             <div className="panel overflow-hidden rounded-[1.25rem]">
               <div
                 className={`relative overflow-auto p-3 sm:p-6 ${
@@ -1589,7 +1735,19 @@ export function SigningLiveShell({
                 </span>
               </div>
               <div className="mt-3 space-y-2">
-                {actionSummaryFields.map((field) => (
+                {listsInitialsTogether ? (
+                  <FieldStatusRow
+                    isComplete={emptyInitials.length === 0}
+                    isInvalid={false}
+                    label={`Rubrica · ${describePageCount(countPages(initialsFields))}`}
+                    value={
+                      emptyInitials.length === 0
+                        ? `${String(initialsFields.length)} de ${String(initialsFields.length)} preenchidas`
+                        : `${String(initialsFields.length - emptyInitials.length)} de ${String(initialsFields.length)} · falta pág. ${String(emptyInitials[0]!.page)}`
+                    }
+                  />
+                ) : null}
+                {listedSummaryFields.map((field) => (
                   <FieldStatusRow
                     isComplete={isFieldComplete(
                       field,

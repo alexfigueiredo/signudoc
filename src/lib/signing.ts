@@ -27,11 +27,13 @@ import {
 } from "./downloads.ts";
 import {
   fieldRecordSchema,
+  findSubmittedImage,
   MAX_DRAWN_SIGNATURE_BYTES,
   signingSubmissionSchema,
   type SigningFieldSubmission,
   type SigningSubmission,
 } from "./schemas/field.ts";
+import { toWellFormedText } from "./whole-characters.ts";
 import {
   approvalSubmissionSchema,
   signerCheckRequestSchema,
@@ -2213,6 +2215,8 @@ export async function getSigningPayloadForToken(
       y: field.y,
     }));
 
+  // The field that carries each image, for the others that repeat it.
+  const fieldIdByImageKey = new Map<string, string>();
   const visibleFields = await Promise.all(
     context.fields
       .filter((field) => {
@@ -2227,13 +2231,26 @@ export async function getSigningPayloadForToken(
           typeof field.submittedAt === "number"
         );
       })
-      .map(async (field) => ({
+      .map((field) => {
+        const imageFieldId = field.imageKey
+          ? fieldIdByImageKey.get(field.imageKey)
+          : undefined;
+
+        if (field.imageKey && field.id && !imageFieldId) {
+          fieldIdByImageKey.set(field.imageKey, field.id);
+        }
+
+        return { field, sameImageAsFieldId: imageFieldId ?? null };
+      })
+      .map(async ({ field, sameImageAsFieldId }) => ({
         checked: field.checked ?? null,
         height: field.height,
         id: field.id,
-        imageDataUrl: field.imageKey
-          ? await buildImageDataUrl(field.imageKey, storageService)
-          : null,
+        imageDataUrl:
+          field.imageKey && !sameImageAsFieldId
+            ? await buildImageDataUrl(field.imageKey, storageService)
+            : null,
+        sameImageAsFieldId,
         inputMethod: field.inputMethod ?? null,
         signatureFont: field.signatureFont ?? null,
         label: field.label,
@@ -2605,6 +2622,10 @@ function buildSignerSubmission(
     body: Uint8Array;
     imageKey: string;
   }> = [];
+  // One stored image per drawing, however many fields it was used in. The
+  // finished PDF embeds each stored image once.
+  const imageKeysByDataUrl = new Map<string, string>();
+  const submissions = [...relevantSubmissions.values()];
   const fieldUpdates = new Map<string, FieldPersistenceUpdate>();
 
   for (const field of currentSignerFields) {
@@ -2640,17 +2661,31 @@ function buildSignerSubmission(
         continue;
       }
 
-      const imageKey = buildSignatureImageKey({
-        envelopeId: context.envelope.id,
-        fieldId: field.id,
-        submissionId,
-        userId: context.envelope.userId,
-      });
+      const imageDataUrl = findSubmittedImage(submission, submissions);
 
-      drawnSignatureUploads.push({
-        body: parsePngDataUrl(submission.imageDataUrl),
-        imageKey,
-      });
+      if (!imageDataUrl) {
+        throw new SigningMutationError(
+          "A imagem de uma assinatura ou rubrica não foi enviada. Recarregue a página e tente de novo.",
+          400,
+        );
+      }
+
+      let imageKey = imageKeysByDataUrl.get(imageDataUrl);
+
+      if (!imageKey) {
+        imageKey = buildSignatureImageKey({
+          envelopeId: context.envelope.id,
+          fieldId: field.id,
+          submissionId,
+          userId: context.envelope.userId,
+        });
+        imageKeysByDataUrl.set(imageDataUrl, imageKey);
+        drawnSignatureUploads.push({
+          body: parsePngDataUrl(imageDataUrl),
+          imageKey,
+        });
+      }
+
       fieldUpdates.set(field.id, {
         checked: null,
         fieldId: field.id,
@@ -2760,6 +2795,80 @@ function buildSignerSubmission(
 }
 
 /**
+ * Saves what the signer entered, all in one statement: with initials on
+ * every page there can be hundreds of fields, and the envelope stays locked
+ * meanwhile.
+ */
+async function saveFieldUpdates(
+  tx: DbExecutor,
+  {
+    envelopeId,
+    signerId,
+    updatedAt,
+    updates,
+  }: {
+    envelopeId: string;
+    signerId: string;
+    updatedAt: number;
+    updates: readonly FieldPersistenceUpdate[];
+  },
+) {
+  if (updates.length === 0) {
+    return;
+  }
+
+  const result = await tx.query(
+    `
+      UPDATE fields
+      SET
+        input_method = entry.input_method,
+        value = entry.value,
+        image_key = entry.image_key,
+        checked = entry.checked,
+        submitted_at = entry.submitted_at,
+        updated_at = $4,
+        signature_font = entry.signature_font
+      FROM jsonb_to_recordset($1::jsonb) AS entry(
+        id text,
+        input_method text,
+        value text,
+        image_key text,
+        checked boolean,
+        submitted_at bigint,
+        signature_font text
+      )
+      WHERE fields.id = entry.id
+        AND fields.envelope_id = $2
+        AND fields.signer_id = $3
+    `,
+    [
+      JSON.stringify(
+        updates.map((update) => ({
+          checked: update.checked,
+          id: update.fieldId,
+          image_key: update.imageKey,
+          input_method: update.inputMethod,
+          signature_font: update.signatureFont ?? null,
+          submitted_at: update.submittedAt,
+          // Half of a surrogate pair is not valid JSON to Postgres.
+          value: update.value === null ? null : toWellFormedText(update.value),
+        })),
+      ),
+      envelopeId,
+      signerId,
+      updatedAt,
+    ],
+  );
+
+  if (result.rowCount !== updates.length) {
+    throw new SigningMutationError(
+      "Não foi possível salvar o valor de um ou mais campos.",
+      500,
+    );
+  }
+}
+
+/**
  * Raised inside a signature's or a decline's transaction when the rows it
  * holds locked show that the signing order moved on after the submission
  * was prepared: another signer of the same step signed at the same moment.
@@ -2845,18 +2954,16 @@ async function rememberSignedSignature(
     (entry) => entry.fieldId === input.rememberSignatureFieldId,
   );
 
-  if (
-    embedded ||
-    !userId ||
-    !field ||
-    field.type !== "signature" ||
-    !("inputMethod" in field) ||
-    field.inputMethod !== "drawn"
-  ) {
+  const imageDataUrl =
+    field?.type === "signature"
+      ? findSubmittedImage(field, input.fields)
+      : null;
+
+  if (embedded || !userId || !imageDataUrl) {
     return;
   }
 
-  await saveSignature(userId, field.imageDataUrl, database).catch(
+  await saveSignature(userId, imageDataUrl, database).catch(
     (error: unknown) => {
       console.error("Failed to keep the signer's signature:", error);
     },
@@ -3080,43 +3187,12 @@ async function submitSigningOnce(
           tokenHash: presentedTokenHash,
         });
 
-        for (const update of fieldUpdates.values()) {
-          const result = await tx.query(
-            `
-              UPDATE fields
-              SET
-                input_method = $1,
-                value = $2,
-                image_key = $3,
-                checked = $4,
-                submitted_at = $5,
-                updated_at = $6,
-                signature_font = $10
-              WHERE id = $7
-                AND envelope_id = $8
-                AND signer_id = $9
-            `,
-            [
-              update.inputMethod,
-              update.value,
-              update.imageKey,
-              update.checked,
-              update.submittedAt,
-              submittedAt,
-              update.fieldId,
-              context.envelope.id,
-              currentSignerId,
-              update.signatureFont ?? null,
-            ],
-          );
-
-          if (result.rowCount !== 1) {
-            throw new SigningMutationError(
-              "Não foi possível salvar o valor de um ou mais campos.",
-              500,
-            );
-          }
-        }
+        await saveFieldUpdates(tx, {
+          envelopeId: context.envelope.id,
+          signerId: currentSignerId,
+          updatedAt: submittedAt,
+          updates: [...fieldUpdates.values()],
+        });
 
         const signedSignerResult = await tx.query(
           `
@@ -3421,43 +3497,12 @@ async function submitSigningOnce(
           );
         }
 
-        for (const update of fieldUpdates.values()) {
-          const result = await tx.query(
-            `
-              UPDATE fields
-              SET
-                input_method = $1,
-                value = $2,
-                image_key = $3,
-                checked = $4,
-                submitted_at = $5,
-                updated_at = $6,
-                signature_font = $10
-              WHERE id = $7
-                AND envelope_id = $8
-                AND signer_id = $9
-            `,
-            [
-              update.inputMethod,
-              update.value,
-              update.imageKey,
-              update.checked,
-              update.submittedAt,
-              submittedAt,
-              update.fieldId,
-              context.envelope.id,
-              currentSignerId,
-              update.signatureFont ?? null,
-            ],
-          );
-
-          if (result.rowCount !== 1) {
-            throw new SigningMutationError(
-              "Não foi possível salvar o valor de um ou mais campos.",
-              500,
-            );
-          }
-        }
+        await saveFieldUpdates(tx, {
+          envelopeId: context.envelope.id,
+          signerId: currentSignerId,
+          updatedAt: submittedAt,
+          updates: [...fieldUpdates.values()],
+        });
 
         const signedSignerResult = await tx.query(
           `

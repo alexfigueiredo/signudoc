@@ -8,6 +8,16 @@ release says when it does.
 
 ## [Unreleased]
 
+### Added
+
+- "Rubrica em todas as páginas" in the field editor, for documents and
+  templates: one box adds an initials field at the foot of every page for
+  every signer, and takes them all off again. A signer added later is pointed
+  out and completed with one click. Any initials field can be repeated in the
+  same place on the other pages. Signers make their initials once and apply
+  them to every page. A drawing used in several fields is sent, stored and
+  embedded in the PDF once, and saving many fields takes one statement.
+
 ## [0.10.0] - 2026-12-22
 
 Templates can be shared with a team and set up straight from a PDF, and small
