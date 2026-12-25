@@ -336,11 +336,11 @@ test("formatVerifyVerdict formats live matches with signer and approver counts",
   assert.equal(verdict.tone, "success");
   assert.equal(
     verdict.heading,
-    "This file is unchanged. It is the signed document this site produced for \u201cLease\u201d.",
+    "Este arquivo não foi alterado. É o documento assinado que este site gerou para \u201cLease\u201d.",
   );
   assert.match(
     verdict.detail,
-    /^The envelope was completed on .+ UTC with 1 signer and 2 approvers\. Envelope ID env-1\.$/,
+    /^O documento foi concluído em 24 de novembro de 2025 às \d{2}:\d{2} UTC com 1 signatário e 2 aprovadores\. ID do documento: env-1\.$/,
   );
 });
 
@@ -359,17 +359,17 @@ test("formatVerifyVerdict confirms origin and notes deletion for deleted envelop
   assert.equal(signedVerdict.tone, "success");
   assert.equal(
     signedVerdict.heading,
-    "This file is unchanged. It is the signed document this site produced for \u201cLease\u201d.",
+    "Este arquivo não foi alterado. É o documento assinado que este site gerou para \u201cLease\u201d.",
   );
-  assert.match(signedVerdict.detail, /The envelope was completed on .+ UTC\./);
+  assert.match(signedVerdict.detail, /O documento foi concluído em .+ UTC\./);
   assert.match(
     signedVerdict.detail,
-    /Its envelope record was deleted from this site on .+ UTC\./,
+    /O registro dele foi excluído deste site em .+ UTC\./,
   );
-  assert.match(signedVerdict.detail, /Envelope ID env-deleted-2\.$/);
+  assert.match(signedVerdict.detail, /ID do documento: env-deleted-2\.$/);
   assert.doesNotMatch(
     signedVerdict.detail,
-    /0 signers|kept on this site|did not produce|files were deleted/i,
+    /0 signatários|guardad[oa] neste site|não gerou|arquivos foram excluídos/i,
   );
 
   const minimalCertVerdict = formatVerifyVerdict({
@@ -386,11 +386,11 @@ test("formatVerifyVerdict confirms origin and notes deletion for deleted envelop
   assert.equal(minimalCertVerdict.tone, "success");
   assert.equal(
     minimalCertVerdict.heading,
-    "This file is unchanged. It is the audit certificate this site produced.",
+    "Este arquivo não foi alterado. É o certificado de auditoria que este site gerou.",
   );
   assert.equal(
     minimalCertVerdict.detail,
-    "Its envelope record has since been deleted from this site.",
+    "O registro dele foi excluído deste site depois disso.",
   );
 });
 
@@ -398,14 +398,14 @@ test("formatVerifyVerdict gives an accurate no-match message without a false neg
   const verdict = formatVerifyVerdict({ match: false });
 
   assert.equal(verdict.tone, "danger");
-  assert.equal(verdict.heading, "No match.");
+  assert.equal(verdict.heading, "Nenhuma correspondência.");
   assert.doesNotMatch(
     verdict.detail,
-    /This site did not produce this exact file/i,
+    /Este site não gerou este arquivo exato/i,
   );
-  assert.doesNotMatch(verdict.detail, /copy kept on this site/i);
-  assert.match(verdict.detail, /no record of this exact file/i);
-  assert.match(verdict.detail, /unsigned copy/i);
-  assert.match(verdict.detail, /record that has been removed/i);
-  assert.match(verdict.detail, /digital seal in a PDF reader/i);
+  assert.doesNotMatch(verdict.detail, /cópia guardada neste site/i);
+  assert.match(verdict.detail, /não tem registro deste arquivo exato/i);
+  assert.match(verdict.detail, /cópia sem assinatura/i);
+  assert.match(verdict.detail, /registro que foi removido/i);
+  assert.match(verdict.detail, /selo digital em um leitor de PDF/i);
 });

@@ -53,7 +53,7 @@ type BulkSendShellProps = {
   template?: UseTemplateData;
 };
 
-const genericError = "Something went wrong. Please try again.";
+const genericError = "Algo deu errado. Tente novamente.";
 
 function statusPill(status: BulkSendRowResult["status"]) {
   if (status === "sent" || status === "ok") {
@@ -69,18 +69,18 @@ function statusPill(status: BulkSendRowResult["status"]) {
 
 function statusLabel(status: BulkSendRowResult["status"]) {
   if (status === "ok") {
-    return "Ready";
+    return "Pronto";
   }
 
   if (status === "sent") {
-    return "Sent";
+    return "Enviado";
   }
 
   if (status === "failed") {
-    return "Failed";
+    return "Falhou";
   }
 
-  return "Skipped";
+  return "Ignorado";
 }
 
 function downloadResults(
@@ -94,7 +94,7 @@ function downloadResults(
   const link = document.createElement("a");
 
   link.href = url;
-  link.download = `${templateName.replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "") || "bulk-send"}-results.csv`;
+  link.download = `${templateName.replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "") || "envio-em-massa"}-resultados.csv`;
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -105,12 +105,12 @@ function newBulkSendBatchKey(): string {
 
 function csvColumnHelp(roleNames: readonly string[]): string {
   if (roleNames.length === 1) {
-    return "For this template the header is name,email. You can add a title column. Each row becomes its own envelope.";
+    return "Neste modelo, o cabeçalho é nome,email. Você pode adicionar a coluna título. Cada linha vira um documento separado.";
   }
 
-  return `For this template name the columns after each signer: ${roleNames
-    .map((name) => `${name} name, ${name} email`)
-    .join("; ")}. A title column is optional.`;
+  return `Neste modelo, as colunas levam o nome de cada signatário: ${roleNames
+    .map((name) => `${name} nome, ${name} email`)
+    .join("; ")}. A coluna título é opcional.`;
 }
 
 export function BulkSendShell({
@@ -153,14 +153,14 @@ export function BulkSendShell({
   if (!template) {
     return (
       <div className="space-y-5">
-        <PageHeader title="Send to many" />
+        <PageHeader title="Envio em massa" />
         <StatusPanel
-          action={{ href: "/templates", label: "Back to templates" }}
+          action={{ href: "/templates", label: "Voltar aos modelos" }}
           description={
             errorMessage ??
-            "We couldn't load this template. Try again in a moment."
+            "Não foi possível carregar este modelo. Tente novamente em instantes."
           }
-          title="This template can't be used"
+          title="Este modelo não pode ser usado"
           tone="error"
         />
       </div>
@@ -313,34 +313,35 @@ export function BulkSendShell({
     <div className="space-y-5">
       <PageHeader
         description={`${template.name} · ${template.pageCountLabel} · ${template.fieldCountLabel}`}
-        title="Send to many"
+        title="Envio em massa"
       />
 
       {results ? (
         <section className="panel space-y-5 p-5 sm:p-8" data-animate="enter">
           <div className="space-y-1">
-            <h2 className="text-lg font-extrabold text-(--fg)">Results</h2>
+            <h2 className="text-lg font-extrabold text-(--fg)">Resultados</h2>
             <p className="text-sm leading-6 text-(--secondary)">
-              {results.summary.sent} sent
+              {results.summary.sent}{" "}
+              {results.summary.sent === 1 ? "enviado" : "enviados"}
               {results.summary.skipped > 0
-                ? ` · ${String(results.summary.skipped)} skipped`
+                ? ` · ${String(results.summary.skipped)} ${results.summary.skipped === 1 ? "ignorado" : "ignorados"}`
                 : ""}
               {results.summary.failed > 0
-                ? ` · ${String(results.summary.failed)} failed`
+                ? ` · ${String(results.summary.failed)} com falha`
                 : ""}
-              . Each sent envelope is independent.
+              . Cada documento enviado é independente.
             </p>
           </div>
           <RowTable result={results} roleNames={roleNames} />
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <ShellButton href="/dashboard" variant="secondary">
-              Go to documents
+              Ir para documentos
             </ShellButton>
             <ShellButton
               onClick={() => downloadResults(results, roleNames, current.name)}
               variant="secondary"
             >
-              Download results CSV
+              Baixar resultados (CSV)
             </ShellButton>
             <ShellButton
               onClick={() => {
@@ -353,7 +354,7 @@ export function BulkSendShell({
                 setActionError(null);
               }}
             >
-              Send another batch
+              Enviar outro lote
             </ShellButton>
           </div>
         </section>
@@ -369,21 +370,21 @@ export function BulkSendShell({
         >
           <div className="space-y-2">
             <h2 className="text-lg font-extrabold text-(--fg)">
-              Who should sign?
+              Quem deve assinar?
             </h2>
             <p className="text-sm leading-6 text-(--secondary)">
-              Upload a CSV or paste it below. {csvColumnHelp(roleNames)} A batch
-              can send at most {String(maxRows)} envelopes. Nothing is created
-              until you confirm.
+              Envie um CSV ou cole abaixo. {csvColumnHelp(roleNames)} Cada lote
+              envia no máximo {String(maxRows)} documentos. Nada é criado até
+              você confirmar.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <label className="btn-quiet cursor-pointer">
-              Upload a CSV
+              Enviar um CSV
               <input
                 accept=".csv,text/csv,text/plain"
-                aria-label="Upload a CSV"
+                aria-label="Enviar um CSV"
                 className="sr-only"
                 onChange={(event) => {
                   void handleFile(event);
@@ -401,7 +402,7 @@ export function BulkSendShell({
               }}
               type="button"
             >
-              Use the example
+              Usar o exemplo
             </button>
           </div>
 
@@ -410,7 +411,7 @@ export function BulkSendShell({
               CSV
             </span>
             <textarea
-              aria-label="People who should sign"
+              aria-label="Pessoas que devem assinar"
               className="field-input min-h-40 font-mono text-[0.8125rem] leading-6"
               onChange={(event) => {
                 setCsv(event.target.value);
@@ -426,7 +427,7 @@ export function BulkSendShell({
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1.5">
                 <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-                  Signing deadline
+                  Prazo para assinar
                 </span>
                 <select
                   className="field-input"
@@ -437,14 +438,14 @@ export function BulkSendShell({
                 >
                   {ENVELOPE_DEADLINE_DAY_OPTIONS.map((days) => (
                     <option key={days} value={days}>
-                      {days} days
+                      {days} dias
                     </option>
                   ))}
                 </select>
               </label>
               <label className="grid gap-1.5">
                 <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-                  Automatic reminders
+                  Lembretes automáticos
                 </span>
                 <select
                   className="field-input"
@@ -467,33 +468,33 @@ export function BulkSendShell({
               </label>
             </div>
             <p className="text-sm leading-6 text-(--secondary)">
-              Every envelope in the batch gets the same deadline, reminders,
-              copy recipient and extra check. Consent and the audit trail are
-              the same as a hand-sent envelope.
+              Todos os documentos do lote têm o mesmo prazo, lembretes,
+              destinatário de cópia e verificação extra. O consentimento e a
+              trilha de auditoria são iguais aos de um envio manual.
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1.5">
                 <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-                  Copy recipient name
+                  Nome de quem recebe cópia
                 </span>
                 <input
                   className="field-input"
                   maxLength={120}
                   onChange={(event) => setCopyName(event.target.value)}
-                  placeholder="Optional"
+                  placeholder="Opcional"
                   type="text"
                   value={copyName}
                 />
               </label>
               <label className="grid gap-1.5">
                 <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-                  Copy recipient email
+                  E-mail de quem recebe cópia
                 </span>
                 <input
                   className="field-input"
                   maxLength={320}
                   onChange={(event) => setCopyEmail(event.target.value)}
-                  placeholder="Optional"
+                  placeholder="Opcional"
                   type="email"
                   value={copyEmail}
                 />
@@ -512,12 +513,12 @@ export function BulkSendShell({
                   setRequireEmailCode(checked === true)
                 }
               />
-              Email a one-time code when each signer opens the link
+              Enviar código de uso único por e-mail quando abrirem o link
             </label>
             {part11Mode ? (
               <label className="grid max-w-md gap-1.5">
                 <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-                  What each signature means
+                  O que cada assinatura significa
                 </span>
                 <select
                   className="field-input"
@@ -528,7 +529,7 @@ export function BulkSendShell({
                   }
                   value={signatureMeaning}
                 >
-                  <option value="">Choose one</option>
+                  <option value="">Escolha uma opção</option>
                   {signatureMeanings.map((meaning) => (
                     <option key={meaning} value={meaning}>
                       {SIGNATURE_MEANING_DETAILS[meaning].label}
@@ -536,9 +537,9 @@ export function BulkSendShell({
                   ))}
                 </select>
                 <span className="text-sm leading-6 text-(--secondary)">
-                  Part 11 mode only lets people sign with a verified account
-                  whose identity an administrator has confirmed. Rows that do
-                  not meet that are skipped, with the reason.
+                  No modo Part 11, só assina quem tem conta verificada e
+                  identidade confirmada por um administrador. As demais linhas
+                  são ignoradas, com o motivo.
                 </span>
               </label>
             ) : null}
@@ -553,12 +554,14 @@ export function BulkSendShell({
           {preview ? (
             <div className="space-y-3">
               <p className="text-sm leading-6 text-(--secondary)">
-                {readyCount} {readyCount === 1 ? "envelope" : "envelopes"} can
-                be sent
+                {readyCount}{" "}
+                {readyCount === 1
+                  ? "documento pode ser enviado"
+                  : "documentos podem ser enviados"}
                 {preview.summary.skipped > 0
-                  ? ` · ${String(preview.summary.skipped)} skipped`
+                  ? ` · ${String(preview.summary.skipped)} ${preview.summary.skipped === 1 ? "ignorado" : "ignorados"}`
                   : ""}
-                . Check the table before confirming.
+                . Confira a tabela antes de confirmar.
               </p>
               <RowTable result={preview} roleNames={roleNames} />
             </div>
@@ -566,7 +569,7 @@ export function BulkSendShell({
 
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <ShellButton href="/templates" variant="secondary">
-              Cancel
+              Cancelar
             </ShellButton>
             <ShellButton
               disabled={csv.trim().length === 0 || Boolean(copyError)}
@@ -574,7 +577,7 @@ export function BulkSendShell({
               type="submit"
               variant="secondary"
             >
-              {isChecking ? "Checking..." : "Check this list"}
+              {isChecking ? "Conferindo..." : "Conferir lista"}
             </ShellButton>
             <ShellButton
               disabled={
@@ -586,8 +589,8 @@ export function BulkSendShell({
               }}
             >
               {readyCount > 0
-                ? `Send ${String(readyCount)} ${readyCount === 1 ? "envelope" : "envelopes"}`
-                : "Send envelopes"}
+                ? `Enviar ${String(readyCount)} ${readyCount === 1 ? "documento" : "documentos"}`
+                : "Enviar documentos"}
             </ShellButton>
           </div>
         </form>
@@ -625,19 +628,21 @@ function RowTable({
     <div className="overflow-x-auto">
       <table className="w-full min-w-[40rem] border-separate border-spacing-y-2 text-left text-sm">
         <caption className="sr-only">
-          {result.summary.sent > 0 ? "Bulk send results" : "Bulk send preview"}
+          {result.summary.sent > 0
+            ? "Resultados do envio em massa"
+            : "Prévia do envio em massa"}
         </caption>
         <thead>
           <tr className="text-[0.8125rem] text-(--secondary)">
-            <th className="px-3 py-1 font-semibold">Row</th>
+            <th className="px-3 py-1 font-semibold">Linha</th>
             <th className="px-3 py-1 font-semibold">Status</th>
             {roleNames.map((name) => (
               <th className="px-3 py-1 font-semibold" key={name}>
                 {name}
               </th>
             ))}
-            <th className="px-3 py-1 font-semibold">Title</th>
-            <th className="px-3 py-1 font-semibold">Notes</th>
+            <th className="px-3 py-1 font-semibold">Título</th>
+            <th className="px-3 py-1 font-semibold">Observações</th>
           </tr>
         </thead>
         <tbody>
@@ -668,7 +673,7 @@ function RowTable({
                     className="font-semibold text-(--accent-ink) underline-offset-4 hover:underline"
                     href={row.envelopePath}
                   >
-                    Open envelope
+                    Abrir documento
                   </Link>
                 ) : null}
                 {row.reason ? (
@@ -714,17 +719,17 @@ function SendManyDialog({
       <DialogContent className="max-w-md sm:p-8" showCloseButton={false}>
         <div className="space-y-4">
           <DialogHeader className="space-y-3">
-            <DialogTitle>Send these envelopes?</DialogTitle>
+            <DialogTitle>Enviar estes documentos?</DialogTitle>
             <DialogDescription asChild>
               <div className="space-y-3 text-sm leading-6 text-(--secondary)">
                 <p>
-                  &quot;{templateName}&quot; will be sent as {readyCount}{" "}
-                  {readyCount === 1 ? "envelope" : "envelopes"}
+                  &quot;{templateName}&quot; será enviado em {readyCount}{" "}
+                  {readyCount === 1 ? "documento" : "documentos"}
                   {skippedCount > 0
-                    ? `, and ${String(skippedCount)} ${skippedCount === 1 ? "row" : "rows"} will be skipped`
+                    ? `, e ${String(skippedCount)} ${skippedCount === 1 ? "linha será ignorada" : "linhas serão ignoradas"}`
                     : ""}
-                  . Each envelope is sent on its own, so one failure does not
-                  take the others with it.
+                  . Cada documento é enviado separadamente, então uma falha não
+                  afeta os outros.
                 </p>
               </div>
             </DialogDescription>
@@ -742,16 +747,16 @@ function SendManyDialog({
                 }
               />
               <span className="text-sm leading-6 text-(--secondary)">
-                By sending, you confirm these documents are ordinary business
-                agreements and not a will, court order, legally required
-                consumer disclosure, or other{" "}
+                Ao enviar, você confirma que são contratos comerciais comuns, e
+                não testamento, ordem judicial, aviso ao consumidor exigido por
+                lei ou outro{" "}
                 <a
                   className="font-semibold text-(--accent-ink) underline decoration-[rgb(var(--accent-rgb)/0.35)] underline-offset-4"
                   href={PERMITTED_USE_PATH}
                   rel="noreferrer"
                   target="_blank"
                 >
-                  document that cannot be signed electronically
+                  documento que não pode ser assinado eletronicamente
                 </a>
                 .
               </span>
@@ -770,14 +775,14 @@ function SendManyDialog({
               onClick={onCancel}
               variant="secondary"
             >
-              Cancel
+              Cancelar
             </ShellButton>
             <ShellButton
               disabled={!isPermittedUseConfirmed}
               loading={isSending}
               onClick={onConfirm}
             >
-              {isSending ? "Sending..." : "Send now"}
+              {isSending ? "Enviando..." : "Enviar agora"}
             </ShellButton>
           </div>
         </div>

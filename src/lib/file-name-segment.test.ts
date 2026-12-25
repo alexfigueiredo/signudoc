@@ -48,7 +48,7 @@ test("a short title is left as it is", () => {
 
 test("both issue titles give a download header a response accepts", () => {
   for (const title of [splitTitle, controlTitle]) {
-    for (const suffix of [" - signed.pdf", " - certificate.pdf"]) {
+    for (const suffix of [" - assinado.pdf", " - certificado.pdf"]) {
       const fileName = `${sanitizeFileNameSegment(title)}${suffix}`;
       const value = buildContentDisposition(fileName);
       const response = new Response("", {

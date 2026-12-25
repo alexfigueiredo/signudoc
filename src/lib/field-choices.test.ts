@@ -273,10 +273,19 @@ test("a checkbox group's rule sets how few and how many boxes may be ticked", ()
   assert.deepEqual(selectionBounds("exactly", 2, 4), { max: 2, min: 2 });
   assert.deepEqual(selectionBounds("all", undefined, 3), { max: 3, min: 3 });
 
-  assert.equal(describeSelectionRule("at_least", 1), "Tick at least 1 box");
-  assert.equal(describeSelectionRule("at_most", 5), "Tick at most 5 boxes");
-  assert.equal(describeSelectionRule("exactly", 2), "Tick exactly 2 boxes");
-  assert.equal(describeSelectionRule("all", null), "Tick every box");
+  assert.equal(
+    describeSelectionRule("at_least", 1),
+    "Marque pelo menos 1 caixa",
+  );
+  assert.equal(
+    describeSelectionRule("at_most", 5),
+    "Marque no máximo 5 caixas",
+  );
+  assert.equal(
+    describeSelectionRule("exactly", 2),
+    "Marque exatamente 2 caixas",
+  );
+  assert.equal(describeSelectionRule("all", null), "Marque todas as caixas");
 });
 
 test("a checkbox group needs company and a rule it can meet", () => {
@@ -328,7 +337,7 @@ test("a checkbox group needs company and a rule it can meet", () => {
       { kind: "checkbox_group_size", signerId },
       "Riley",
     ),
-    /checkbox group for Riley has only one box/,
+    /grupo de caixas de seleção de Riley tem só uma caixa/,
   );
 });
 
@@ -415,6 +424,6 @@ test("checkbox groups are judged a group at a time, against their rules", () => 
       selectionCount: 2,
       selectionRule: "exactly",
     }),
-    "Tick exactly 2 boxes in each checkbox group.",
+    "Marque exatamente 2 caixas em cada grupo de caixas de seleção.",
   );
 });

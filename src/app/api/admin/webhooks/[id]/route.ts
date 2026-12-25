@@ -46,7 +46,7 @@ export function PATCH(request: Request, context: RouteContext) {
         return NextResponse.json(
           {
             error:
-              "Choose at least one event, keep the description to 200 characters, and set enabled to true or false.",
+              "Escolha pelo menos um evento, use no máximo 200 caracteres na descrição e defina se o endpoint fica ativo ou não.",
           },
           { headers: noStore, status: 400 },
         );

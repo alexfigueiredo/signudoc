@@ -41,30 +41,30 @@ export function SignerDataPanel() {
 
       if (!response.ok || !payload) {
         setMessage({
-          text: payload?.error ?? "That request could not be completed.",
+          text: payload?.error ?? "Não foi possível concluir essa solicitação.",
           tone: "error",
         });
         return;
       }
 
       const webhookDeliveries = payload.deletedWebhookDeliveries
-        ? ` Deleted ${String(payload.deletedWebhookDeliveries)} stored webhook ${payload.deletedWebhookDeliveries === 1 ? "delivery" : "deliveries"}.`
+        ? ` ${payload.deletedWebhookDeliveries === 1 ? "1 entrega de webhook armazenada foi excluída" : `${String(payload.deletedWebhookDeliveries)} entregas de webhook armazenadas foram excluídas`}.`
         : "";
       const skipped = payload.skippedInProgress.length
-        ? ` ${String(payload.skippedInProgress.length)} envelope(s) still out for signature were left alone: void them first, then erase again.`
+        ? ` ${payload.skippedInProgress.length === 1 ? "1 documento ainda aguardando assinatura foi mantido: cancele-o e apague de novo." : `${String(payload.skippedInProgress.length)} documentos ainda aguardando assinatura foram mantidos: cancele-os e apague de novo.`}`
         : "";
       const kept = payload.keptPart11?.length
-        ? ` ${String(payload.keptPart11.length)} Part 11 record(s) were kept: they are deleted by hand only, once the rules that apply to them allow it.`
+        ? ` ${payload.keptPart11.length === 1 ? "1 registro Part 11 foi mantido: ele só é excluído manualmente, quando as regras aplicáveis permitirem." : `${String(payload.keptPart11.length)} registros Part 11 foram mantidos: eles só são excluídos manualmente, quando as regras aplicáveis permitirem.`}`
         : "";
 
       setMessage({
-        text: `Deleted ${String(payload.deletedEnvelopes)} finished envelope(s) and removed the signer from ${String(payload.removedFromDrafts)} draft(s).${webhookDeliveries}${skipped}${kept}`,
+        text: `${payload.deletedEnvelopes === 1 ? "1 documento concluído excluído" : `${String(payload.deletedEnvelopes)} documentos concluídos excluídos`} e signatário removido de ${payload.removedFromDrafts === 1 ? "1 rascunho" : `${String(payload.removedFromDrafts)} rascunhos`}.${webhookDeliveries}${skipped}${kept}`,
         tone: "success",
       });
       setConfirmation("");
     } catch {
       setMessage({
-        text: "That request could not be completed.",
+        text: "Não foi possível concluir essa solicitação.",
         tone: "error",
       });
     } finally {
@@ -76,22 +76,23 @@ export function SignerDataPanel() {
     <div className="space-y-5 border-t border-(--border) pt-8">
       <div className="space-y-2">
         <h3 className="text-lg font-extrabold tracking-[-0.02em] text-(--fg)">
-          Signer data requests
+          Solicitações sobre dados de signatários
         </h3>
         <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-          When a signer asks what you hold about them, download it here. When
-          they ask for it to be erased, you can delete every finished envelope
-          they signed, with its files, audit trail and stored webhook
-          deliveries. Signed records are often ones you must keep, so erase only
-          when no law or open dispute requires them.
+          Quando um signatário perguntar o que você guarda sobre ele, baixe os
+          dados aqui. Quando pedir a exclusão, você pode excluir todos os
+          documentos concluídos que ele assinou, com os arquivos, a trilha de
+          auditoria e as entregas de webhook armazenadas. Registros assinados
+          muitas vezes precisam ser guardados: apague somente se nenhuma lei ou
+          disputa em andamento exigir mantê-los.
         </p>
       </div>
       <div className="grid max-w-xl gap-4">
         <FieldShell
-          label="Signer's email"
+          label="E-mail do signatário"
           name="signer-data-email"
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="jane@company.com"
+          placeholder="maria@empresa.com.br"
           readOnly={false}
           type="email"
           value={email}
@@ -104,11 +105,11 @@ export function SignerDataPanel() {
           download
           href={exportHref}
         >
-          Download their data (JSON)
+          Baixar os dados (JSON)
         </a>
         <FieldShell
-          helper="Type the email again to confirm erasure. This cannot be undone."
-          label="Confirm erasure"
+          helper="Digite o e-mail de novo para confirmar. Não dá para desfazer."
+          label="Confirmar exclusão"
           name="signer-data-confirm"
           onChange={(event) => setConfirmation(event.target.value)}
           readOnly={false}
@@ -124,7 +125,7 @@ export function SignerDataPanel() {
           onClick={erase}
           variant="secondary"
         >
-          Erase this signer&apos;s records
+          Apagar os registros deste signatário
         </ShellButton>
         {message ? (
           <p

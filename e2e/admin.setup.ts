@@ -47,48 +47,50 @@ test("the first visitor sets the site up", async ({
   expect(earlySignup.status()).toBe(403);
   expect(await earlySignup.json()).toMatchObject({ code: "setup_required" });
 
-  await adminPage.getByLabel("Organization name").fill(ORGANIZATION_NAME);
-  await adminPage.getByLabel("Your name").fill("Ada Admin");
-  await adminPage.getByLabel("Your email").fill(adminEmail);
-  await adminPage.getByLabel("Password").fill(E2E_PASSWORD);
+  await adminPage.getByLabel("Nome da organização").fill(ORGANIZATION_NAME);
+  await adminPage.getByLabel("Seu nome").fill("Ada Admin");
+  await adminPage.getByLabel("Seu e-mail").fill(adminEmail);
+  await adminPage.getByLabel("Senha").fill(E2E_PASSWORD);
 
   // Setup does not finish without an address people can write to for
   // help. Nothing stands in for it, the administrator's own included.
-  await adminPage.getByLabel("Setup token").fill(e2eSetupToken);
-  await adminPage.getByRole("button", { name: "Finish setup" }).click();
+  await adminPage.getByLabel("Token de configuração").fill(e2eSetupToken);
+  await adminPage.getByRole("button", { name: "Concluir" }).click();
   await expect(
-    adminPage.getByText("Enter an email address people can write to for help"),
+    adminPage.getByText(
+      "Informe um e-mail para onde as pessoas possam pedir ajuda",
+    ),
   ).toBeVisible();
   await expect(adminPage).toHaveURL(/\/setup$/);
-  await adminPage.getByLabel("Support email").fill(supportEmail);
+  await adminPage.getByLabel("E-mail de suporte").fill(supportEmail);
 
   // The deployment sets SETUP_TOKEN, so knowing the URL is not enough.
-  await adminPage.getByLabel("Setup token").fill("not the token");
-  await adminPage.getByRole("button", { name: "Finish setup" }).click();
+  await adminPage.getByLabel("Token de configuração").fill("not the token");
+  await adminPage.getByRole("button", { name: "Concluir" }).click();
   await expect(
-    adminPage.getByText("This is not the setup token for this site"),
+    adminPage.getByText("Este não é o token de configuração deste site"),
   ).toBeVisible();
 
-  await adminPage.getByLabel("Setup token").fill(e2eSetupToken);
-  await adminPage.getByRole("button", { name: "Finish setup" }).click();
+  await adminPage.getByLabel("Token de configuração").fill(e2eSetupToken);
+  await adminPage.getByRole("button", { name: "Concluir" }).click();
 
   // Setup ends signed in, on the administrator's settings.
   await expect(adminPage).toHaveURL(/\/settings#organization$/);
   await expect(
     adminPage.getByRole("link", { exact: true, name: ORGANIZATION_NAME }),
   ).toBeVisible();
-  await expect(adminPage.getByLabel("Organization name")).toHaveValue(
+  await expect(adminPage.getByLabel("Nome da organização")).toHaveValue(
     ORGANIZATION_NAME,
   );
-  await expect(adminPage.getByLabel("Support address")).toHaveValue(
+  await expect(adminPage.getByLabel("E-mail de suporte")).toHaveValue(
     supportEmail,
   );
   // The starting sign-up rule is the administrator's own email domain.
-  await expect(adminPage.getByLabel("Email domains")).toHaveValue(
+  await expect(adminPage.getByLabel("Domínios de e-mail")).toHaveValue(
     "example.com",
   );
   await expect(
-    adminPage.getByText("Emails are being captured, not sent"),
+    adminPage.getByText("Os e-mails estão sendo capturados, não enviados"),
   ).toBeVisible();
 
   expect(cspViolations).toEqual([]);

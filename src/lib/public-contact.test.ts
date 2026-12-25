@@ -224,7 +224,7 @@ test("submitPublicContactMessage returns 503 instead of throwing an unhandled co
           assert.equal(error.statusCode, 503);
           assert.equal(
             error.message,
-            "Contact form is temporarily unavailable.",
+            "O formulário de contato está indisponível no momento.",
           );
           return true;
         },
@@ -263,17 +263,17 @@ test("buildPublicSupportLink normalizes bare emails, display-name addresses, and
 test("legal page contact passages fall back cleanly to /contact when support email is unset", () => {
   const expected: Record<LegalContactPassage, string> = {
     privacy_rights:
-      "To request access, correction, deletion, or account closure, submit a request through the Contact page or use the in-app account-closure request flow when available.",
+      "Para pedir acesso, correção, exclusão ou o encerramento da conta, envie um pedido pela página Contato ou use a opção de pedir o encerramento da conta no próprio aplicativo, quando disponível.",
     privacy_contact:
-      "Privacy questions, requests, and complaints may be sent through the Contact page.",
+      "Dúvidas, pedidos e reclamações sobre privacidade podem ser enviados pela página Contato.",
     terms_closure:
-      "Account-closure requests may be submitted through the settings page or through the Contact page.",
+      "O encerramento da conta pode ser pedido na página de configurações ou pela página Contato.",
     terms_contact:
-      "Questions about these Terms may be sent through the Contact page.",
+      "Dúvidas sobre estes Termos podem ser enviadas pela página Contato.",
     accessibility_assistance:
-      "If you need help creating, sending, reviewing, or signing a document, reach out through the Contact page.",
+      "Se você precisar de ajuda para criar, enviar, revisar ou assinar um documento, fale conosco pela página Contato.",
     accessibility_feedback:
-      "Accessibility feedback helps us prioritize the right fixes. If you find a barrier, use the Contact page.",
+      "Comentários sobre acessibilidade nos ajudam a priorizar as correções certas. Se você encontrar uma barreira, use a página Contato.",
   };
 
   for (const passage of ALL_LEGAL_PASSAGES) {
@@ -302,17 +302,17 @@ test("legal page contact passages fall back cleanly to /contact when support ema
 test("legal page contact passages render the configured support address with a valid mailto link", () => {
   const expected: Record<LegalContactPassage, string> = {
     privacy_rights:
-      "To request access, correction, deletion, or account closure, email help@acme.com or use the in-app account-closure request flow when available.",
+      "Para pedir acesso, correção, exclusão ou o encerramento da conta, escreva para help@acme.com ou use a opção de pedir o encerramento da conta no próprio aplicativo, quando disponível.",
     privacy_contact:
-      "Privacy questions, requests, and complaints may be sent to help@acme.com or through the Contact page.",
+      "Dúvidas, pedidos e reclamações sobre privacidade podem ser enviados para help@acme.com ou pela página Contato.",
     terms_closure:
-      "Account-closure requests may be submitted through the settings page or by contacting help@acme.com.",
+      "O encerramento da conta pode ser pedido na página de configurações ou pelo e-mail help@acme.com.",
     terms_contact:
-      "Questions about these Terms may be sent to help@acme.com or through the Contact page.",
+      "Dúvidas sobre estes Termos podem ser enviadas para help@acme.com ou pela página Contato.",
     accessibility_assistance:
-      "If you need help creating, sending, reviewing, or signing a document, email help@acme.com.",
+      "Se você precisar de ajuda para criar, enviar, revisar ou assinar um documento, escreva para help@acme.com.",
     accessibility_feedback:
-      "Accessibility feedback helps us prioritize the right fixes. If you find a barrier, email help@acme.com or use the Contact page.",
+      "Comentários sobre acessibilidade nos ajudam a priorizar as correções certas. Se você encontrar uma barreira, escreva para help@acme.com ou use a página Contato.",
   };
 
   for (const passage of ALL_LEGAL_PASSAGES) {

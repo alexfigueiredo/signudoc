@@ -7,11 +7,11 @@ import type { ApiKeySummary } from "@/lib/api-keys";
 // API keys for the public API (/api/v1). Administrators only. A new key is
 // shown once, right after it is made, and never again.
 
-const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
+const GENERIC_ERROR_MESSAGE = "Algo deu errado. Tente novamente.";
 const API_DOCS_URL =
   "https://github.com/NYLLON-SOFTWARE/SignuDoc/blob/main/docs/api.md";
 
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
+const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
   day: "numeric",
   month: "short",
   year: "numeric",
@@ -28,18 +28,18 @@ function formatDate(seconds: number | null) {
 // used, or one stopped only by its owner's closing account, can be revoked.
 function keyState(key: ApiKeySummary, now: number) {
   if (key.revokedAt !== null) {
-    return { label: "Revoked", revocable: false, tone: "pill-neutral" };
+    return { label: "Revogada", revocable: false, tone: "pill-neutral" };
   }
 
   if (key.expiresAt !== null && key.expiresAt <= now) {
-    return { label: "Expired", revocable: false, tone: "pill-warning" };
+    return { label: "Expirada", revocable: false, tone: "pill-warning" };
   }
 
   if (key.ownerClosing) {
-    return { label: "Stopped", revocable: true, tone: "pill-warning" };
+    return { label: "Interrompida", revocable: true, tone: "pill-warning" };
   }
 
-  return { label: "Active", revocable: true, tone: "pill-success" };
+  return { label: "Ativa", revocable: true, tone: "pill-success" };
 }
 
 export function ApiKeysPanel() {
@@ -206,29 +206,29 @@ export function ApiKeysPanel() {
     <div className="space-y-5 border-t border-(--border) pt-8">
       <div className="space-y-2">
         <h3 className="text-lg font-extrabold tracking-[-0.02em] text-(--fg)">
-          API keys
+          Chaves de API
         </h3>
         <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-          Let another app create and send envelopes through the{" "}
+          Permita que outro app crie e envie documentos pela{" "}
           <a
             className="font-semibold text-(--accent) underline-offset-4 hover:underline"
             href={API_DOCS_URL}
             rel="noreferrer"
             target="_blank"
           >
-            SignuDoc API
+            API do SignuDoc
           </a>
-          . A key acts as the administrator who made it: what it sends shows in
-          their documents. Keys skip two-step sign-in, so keep them in the
-          app&apos;s secret settings, never in a browser, and revoke one as soon
-          as it may have leaked.
+          . A chave age como o administrador que a criou: o que ela envia
+          aparece nos documentos dele. Chaves não passam pela verificação em
+          duas etapas. Guarde-as nas configurações secretas do app, nunca no
+          navegador, e revogue qualquer chave que possa ter vazado.
         </p>
       </div>
 
       <div className="grid max-w-xl gap-4 sm:grid-cols-3">
         <label className="grid gap-1.5 sm:col-span-3">
           <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-            Name
+            Nome
           </span>
           <input
             autoComplete="off"
@@ -237,13 +237,13 @@ export function ApiKeysPanel() {
             maxLength={80}
             name="api-key-name"
             onChange={(event) => setName(event.target.value)}
-            placeholder="For example: Billing app"
+            placeholder="Ex.: app de cobrança"
             value={name}
           />
         </label>
         <label className="grid gap-1.5">
           <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-            Access
+            Acesso
           </span>
           <select
             className="field-input"
@@ -254,13 +254,13 @@ export function ApiKeysPanel() {
             }
             value={scope}
           >
-            <option value="write">Read and write</option>
-            <option value="read">Read only</option>
+            <option value="write">Leitura e escrita</option>
+            <option value="read">Somente leitura</option>
           </select>
         </label>
         <label className="grid gap-1.5">
           <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-            Expires
+            Validade
           </span>
           <select
             className="field-input"
@@ -269,10 +269,10 @@ export function ApiKeysPanel() {
             onChange={(event) => setExpiry(event.target.value)}
             value={expiry}
           >
-            <option value="30">In 30 days</option>
-            <option value="90">In 90 days</option>
-            <option value="365">In a year</option>
-            <option value="never">Never</option>
+            <option value="30">30 dias</option>
+            <option value="90">90 dias</option>
+            <option value="365">1 ano</option>
+            <option value="never">Sem validade</option>
           </select>
         </label>
         <div className="flex items-end">
@@ -282,7 +282,7 @@ export function ApiKeysPanel() {
             onClick={() => void createKey()}
             type="button"
           >
-            {isCreating ? "Creating..." : "Create key"}
+            {isCreating ? "Criando..." : "Criar chave"}
           </button>
         </div>
       </div>
@@ -294,7 +294,7 @@ export function ApiKeysPanel() {
           role="status"
         >
           <p className="text-sm font-semibold text-(--fg)">
-            Copy the key for {newKey.name} now. It is not shown again.
+            Copie agora a chave de {newKey.name}. Ela não será mostrada de novo.
           </p>
           <code className="block overflow-x-auto rounded-lg border border-(--border) bg-(--paper) px-3 py-2 font-mono text-sm break-all text-(--fg)">
             {newKey.key}
@@ -305,14 +305,14 @@ export function ApiKeysPanel() {
               onClick={() => void copyKey()}
               type="button"
             >
-              {copied ? "Copied" : "Copy"}
+              {copied ? "Copiada" : "Copiar"}
             </button>
             <button
               className="btn-quiet"
               onClick={() => setNewKey(null)}
               type="button"
             >
-              Done
+              Concluir
             </button>
           </div>
         </div>
@@ -331,23 +331,23 @@ export function ApiKeysPanel() {
         >
           <span>
             {keys === null
-              ? `The keys could not be loaded. ${listError}`
-              : `The list may be out of date. ${listError}`}
+              ? `Não foi possível carregar as chaves. ${listError}`
+              : `A lista pode estar desatualizada. ${listError}`}
           </span>
           <button
             className="btn-quiet"
             onClick={() => setRevision((value) => value + 1)}
             type="button"
           >
-            Try again
+            Tentar novamente
           </button>
         </div>
       ) : null}
 
       {keys === null ? null : keys.length === 0 ? (
-        <p className="text-sm text-(--secondary)">No keys yet.</p>
+        <p className="text-sm text-(--secondary)">Nenhuma chave ainda.</p>
       ) : (
-        <ul aria-label="API keys" className="grid max-w-2xl gap-3">
+        <ul aria-label="Chaves de API" className="grid max-w-2xl gap-3">
           {keys.map((key) => {
             const state = keyState(key, now);
             const lastUsed = formatDate(key.lastUsedAt);
@@ -361,23 +361,26 @@ export function ApiKeysPanel() {
                   </p>
                   <span className={`pill ${state.tone}`}>{state.label}</span>
                   <span className="pill pill-neutral">
-                    {key.scope === "write" ? "Read and write" : "Read only"}
+                    {key.scope === "write"
+                      ? "Leitura e escrita"
+                      : "Somente leitura"}
                   </span>
                 </div>
                 <p className="font-mono text-sm text-(--secondary)">
                   {key.prefix}…
                 </p>
                 <p className="text-sm text-(--secondary)">
-                  Made by {key.ownerName} on {formatDate(key.createdAt)}.{" "}
-                  {lastUsed ? `Last used ${lastUsed}.` : "Not used yet."}
+                  Criada por {key.ownerName} em {formatDate(key.createdAt)}.{" "}
+                  {lastUsed ? `Último uso em ${lastUsed}.` : "Ainda não usada."}
                   {key.revokedAt === null && expires
-                    ? ` Expires ${expires}.`
+                    ? ` Expira em ${expires}.`
                     : ""}
                 </p>
-                {state.label === "Stopped" ? (
+                {state.label === "Interrompida" ? (
                   <p className="text-sm text-(--secondary)">
-                    {key.ownerName} is closing their account, so apps using this
-                    key are turned away. It is deleted with the account.
+                    A conta de {key.ownerName} está sendo encerrada, então apps
+                    que usam esta chave são recusados. Ela será excluída com a
+                    conta.
                   </p>
                 ) : null}
                 {state.revocable ? (
@@ -385,9 +388,9 @@ export function ApiKeysPanel() {
                     {revokingId === key.id ? (
                       <>
                         <span className="text-sm text-(--secondary)">
-                          {state.label === "Stopped"
-                            ? "Revoke this key? It can never be used again."
-                            : "Revoke this key? Apps using it stop working at once."}
+                          {state.label === "Interrompida"
+                            ? "Revogar esta chave? Ela nunca mais poderá ser usada."
+                            : "Revogar esta chave? Os apps que a usam param de funcionar na hora."}
                         </span>
                         <button
                           className="btn-quiet btn-quiet-danger"
@@ -395,7 +398,7 @@ export function ApiKeysPanel() {
                           onClick={() => void revokeKey(key)}
                           type="button"
                         >
-                          {pendingId === key.id ? "Revoking..." : "Revoke"}
+                          {pendingId === key.id ? "Revogando..." : "Revogar"}
                         </button>
                         <button
                           className="btn-quiet"
@@ -403,18 +406,18 @@ export function ApiKeysPanel() {
                           onClick={() => setRevokingId(null)}
                           type="button"
                         >
-                          Cancel
+                          Cancelar
                         </button>
                       </>
                     ) : (
                       <button
-                        aria-label={`Revoke ${key.name}`}
+                        aria-label={`Revogar ${key.name}`}
                         className="btn-quiet btn-quiet-danger"
                         disabled={pendingId !== null}
                         onClick={() => setRevokingId(key.id)}
                         type="button"
                       >
-                        Revoke
+                        Revogar
                       </button>
                     )}
                   </div>

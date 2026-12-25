@@ -21,7 +21,7 @@ export const templateRoleNameSchema = nonEmptyStringSchema.max(
   MAX_TEMPLATE_ROLE_NAME_LENGTH,
 );
 export const duplicateRoleNameMessage =
-  "Give each signer in the template a different name.";
+  "Dê um nome diferente a cada signatário do modelo.";
 
 /** One place in a template's signing order, such as "Client". */
 export const templateRoleSchema = z.object({
@@ -59,7 +59,7 @@ export const templateRolesSchema = z
       if (ids.has(role.id)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: "Each signer in the template must be unique.",
+          message: "Cada signatário do modelo precisa ser único.",
           path: [index, "id"],
         });
       }
@@ -73,7 +73,7 @@ export const templateRolesSchema = z
 export const saveTemplateSchema = z.object({
   name: templateNameSchema,
   // What to call each signer, in signing order. Left out, they are called
-  // "Signer 1", "Signer 2" and so on.
+  // "Signatário 1", "Signatário 2" and so on.
   roleNames: z
     .array(templateRoleNameSchema)
     .min(1)

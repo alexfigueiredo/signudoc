@@ -192,7 +192,7 @@ function createFakeDb(options: FakeDbOptions) {
 
       if (
         normalized.startsWith("UPDATE webhook_deliveries") &&
-        normalized.includes("The last try did not finish.")
+        normalized.includes("A última tentativa não terminou.")
       ) {
         return queryResult([], 0);
       }

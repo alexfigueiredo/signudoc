@@ -22,8 +22,8 @@ import type { TemplateRolesData } from "@/lib/template-editing";
 // ("Client", "Landlord") rather than by name, and in what order. The
 // person in each role is named each time the template is used.
 
-const templateSteps = ["Upload", "Signers", "Place fields"];
-const genericSubmitError = "Something went wrong. Please try again.";
+const templateSteps = ["Envio", "Signatários", "Posicionar campos"];
+const genericSubmitError = "Algo deu errado. Tente novamente.";
 
 type ShellRole = {
   /** The saved role's id; none for a role added here. */
@@ -75,16 +75,16 @@ function computeSteps(roles: readonly ShellRole[], part11Mode: boolean) {
   return steps;
 }
 
-/** "Signer 3" for a third role, or the next such name no role has. */
+/** "Signatário 3" for a third role, or the next such name no role has. */
 function nextRoleName(roles: readonly ShellRole[]): string {
   const taken = new Set(roles.map((role) => role.name.trim().toLowerCase()));
   let number = roles.length + 1;
 
-  while (taken.has(`signer ${String(number)}`)) {
+  while (taken.has(`signatário ${String(number)}`)) {
     number += 1;
   }
 
-  return `Signer ${String(number)}`;
+  return `Signatário ${String(number)}`;
 }
 
 function describeNameError(
@@ -94,11 +94,11 @@ function describeNameError(
   const name = role.name.trim();
 
   if (name.length === 0) {
-    return "Give this signer a name, such as Client.";
+    return "Dê um nome a este signatário, como Cliente.";
   }
 
   if (name.length > MAX_TEMPLATE_ROLE_NAME_LENGTH) {
-    return `Use ${String(MAX_TEMPLATE_ROLE_NAME_LENGTH)} characters or fewer.`;
+    return `Use no máximo ${String(MAX_TEMPLATE_ROLE_NAME_LENGTH)} caracteres.`;
   }
 
   const sameName = roles.filter(
@@ -126,14 +126,14 @@ export function TemplateRolesShell({
     return (
       <div className="space-y-5">
         <PageHeader
-          description="Step 2 of 3 - Add signers"
-          title="New template"
+          description="Etapa 2 de 3 - Adicionar signatários"
+          title="Novo modelo"
         />
         <StepIndicator current={2} steps={templateSteps} />
         <StatusPanel
-          action={{ href: "/templates", label: "Back to templates" }}
-          description="We couldn't load this template's signers. Try again in a moment."
-          title="Couldn't load the signers"
+          action={{ href: "/templates", label: "Voltar aos modelos" }}
+          description="Não foi possível carregar os signatários deste modelo. Tente novamente em instantes."
+          title="Não foi possível carregar os signatários"
           tone="error"
         />
       </div>
@@ -261,8 +261,8 @@ export function TemplateRolesShell({
   return (
     <div className="space-y-5">
       <PageHeader
-        description="Step 2 of 3 - Add signers"
-        title={`New template: ${template.name}`}
+        description="Etapa 2 de 3 - Adicionar signatários"
+        title={`Novo modelo: ${template.name}`}
       />
 
       <StepIndicator current={2} steps={templateSteps} />
@@ -275,14 +275,14 @@ export function TemplateRolesShell({
         <div className="space-y-5">
           <div className="space-y-1">
             <h2 className="text-lg font-extrabold text-(--fg)">
-              Who signs, in this order
+              Quem assina, nesta ordem
             </h2>
             <p className="text-sm leading-6 text-(--secondary)">
-              Name each place in the signing order, such as Client or Landlord.
-              You say who that is each time you use the template.{" "}
+              Dê um nome a cada posição na ordem de assinatura, como Cliente ou
+              Locador. Você informa quem é cada vez que usar o modelo.{" "}
               {part11Mode
-                ? "In Part 11 mode each signer signs after the one before."
-                : "Signers who sign at the same time are invited together."}
+                ? "No modo Part 11, cada signatário assina depois do anterior."
+                : "Quem assina ao mesmo tempo é convidado junto."}
             </p>
           </div>
 
@@ -317,16 +317,16 @@ export function TemplateRolesShell({
                             className="size-2 rounded-full"
                             style={{ backgroundColor: palette.color }}
                           />
-                          Signer {order}
-                          {isApprover ? " · Approver" : ""}
+                          Signatário {order}
+                          {isApprover ? " · Aprovador" : ""}
                           {hasSharedStep
-                            ? ` · Step ${String(steps[index])}`
+                            ? ` · Etapa ${String(steps[index])}`
                             : ""}
                         </span>
                         {!part11Mode ? (
                           <label className="flex items-center gap-2 text-[0.8125rem] font-semibold text-(--secondary)">
                             <select
-                              aria-label={`Signer ${order} role`}
+                              aria-label={`Papel do signatário ${order}`}
                               className="field-input min-h-9 py-1"
                               disabled={isSubmitting}
                               onChange={(
@@ -341,9 +341,9 @@ export function TemplateRolesShell({
                               }
                               value={role.kind}
                             >
-                              <option value="signer">Signs the document</option>
+                              <option value="signer">Assina o documento</option>
                               <option value="approver">
-                                Approves or rejects it (no fields)
+                                Aprova ou rejeita (sem campos)
                               </option>
                             </select>
                           </label>
@@ -363,14 +363,14 @@ export function TemplateRolesShell({
                               }
                               type="checkbox"
                             />
-                            Sign at the same time as Signer {order - 1}
+                            Assinar junto com o signatário {order - 1}
                           </label>
                         ) : null}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
                         <button
-                          aria-label={`Move signer ${order} earlier`}
+                          aria-label={`Mover signatário ${order} para antes`}
                           className="btn-quiet"
                           disabled={isSubmitting || index === 0}
                           onClick={() =>
@@ -382,40 +382,40 @@ export function TemplateRolesShell({
                             aria-hidden="true"
                             className="-ml-1 size-4"
                           />
-                          Earlier
+                          Antes
                         </button>
                         <button
-                          aria-label={`Move signer ${order} later`}
+                          aria-label={`Mover signatário ${order} para depois`}
                           className="btn-quiet"
                           disabled={isSubmitting || index === roles.length - 1}
                           onClick={() => handleMoveRole(role.localId, "later")}
                           type="button"
                         >
-                          Later
+                          Depois
                           <ChevronRightIcon
                             aria-hidden="true"
                             className="-mr-1 size-4"
                           />
                         </button>
                         <button
-                          aria-label={`Remove signer ${order}`}
+                          aria-label={`Remover signatário ${order}`}
                           className="btn-quiet btn-quiet-danger"
                           disabled={isSubmitting || roles.length === 1}
                           onClick={() => handleRemoveRole(role.localId)}
                           type="button"
                         >
-                          Remove
+                          Remover
                         </button>
                       </div>
                     </div>
 
                     <label className="grid auto-rows-min gap-1.5 md:max-w-md">
                       <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-                        Role
+                        Papel
                       </span>
                       <input
                         aria-invalid={error ? true : undefined}
-                        aria-label={`Signer ${order} role name`}
+                        aria-label={`Nome do papel do signatário ${order}`}
                         className="field-input"
                         disabled={isSubmitting}
                         maxLength={MAX_TEMPLATE_ROLE_NAME_LENGTH}
@@ -423,7 +423,7 @@ export function TemplateRolesShell({
                         onChange={(event: ChangeEvent<HTMLInputElement>) =>
                           update(role.localId, { name: event.target.value })
                         }
-                        placeholder="e.g., Client"
+                        placeholder="ex.: Cliente"
                         type="text"
                         value={role.name}
                       />
@@ -436,8 +436,8 @@ export function TemplateRolesShell({
                         </span>
                       ) : isApprover ? (
                         <span className="text-xs text-(--tertiary)">
-                          Approves or rejects, with no fields. Any fields placed
-                          for this signer are removed.
+                          Aprova ou rejeita, sem campos. Os campos deste
+                          signatário são removidos.
                         </span>
                       ) : null}
                     </label>
@@ -454,11 +454,11 @@ export function TemplateRolesShell({
               onClick={handleAddRole}
               type="button"
             >
-              + Add another signer
+              + Adicionar signatário
             </button>
             {!canAddRole ? (
               <p className="text-[0.8125rem] font-semibold text-(--tertiary)">
-                Maximum reached
+                Limite atingido
               </p>
             ) : null}
           </div>
@@ -467,14 +467,14 @@ export function TemplateRolesShell({
             {/* The template is already saved and listed, so Back goes to
                 the list, where it can be finished later or deleted. */}
             <ShellButton href="/templates" variant="secondary">
-              ← Back
+              ← Voltar
             </ShellButton>
             <ShellButton
               disabled={isSubmitting}
               loading={isSubmitting}
               onClick={() => void handleContinue()}
             >
-              Next →
+              Avançar →
             </ShellButton>
           </div>
         </div>

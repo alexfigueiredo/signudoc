@@ -43,7 +43,11 @@ export async function PUT(
   } catch (error) {
     if (error instanceof ZodError) {
       return NextResponse.json(
-        { error: error.issues[0]?.message ?? "Invalid field update request." },
+        {
+          error:
+            error.issues[0]?.message ??
+            "Solicitação de atualização de campos inválida.",
+        },
         { status: 400 },
       );
     }
@@ -64,7 +68,7 @@ export async function PUT(
     });
 
     return NextResponse.json(
-      { error: "Unable to update this template's fields." },
+      { error: "Não foi possível atualizar os campos deste modelo." },
       { status: 500 },
     );
   }

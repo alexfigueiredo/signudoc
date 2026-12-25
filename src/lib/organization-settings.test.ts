@@ -131,7 +131,7 @@ test("the support address can be changed, but not taken away", async () => {
       (error: unknown) => {
         assert.ok(error instanceof OrganizationSettingsError);
         assert.deepEqual(error.fieldErrors, {
-          supportAddress: "Enter an email address people can write to for help",
+          supportAddress: "Informe um e-mail para as pessoas pedirem ajuda",
         });
 
         return true;

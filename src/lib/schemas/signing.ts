@@ -14,6 +14,7 @@ import {
   optionalTrimmedString,
   unixTimestampSchema,
 } from "./common.ts";
+import { signatureFonts } from "../signature-fonts.ts";
 import { dateFormats } from "../signing-date.ts";
 
 export const signingUnavailableStateSchema = z.enum([
@@ -54,6 +55,7 @@ export const signingVisibleFieldSchema = signingFieldBaseSchema.extend({
   checked: z.boolean().nullable().optional(),
   imageDataUrl: z.string().trim().min(1).nullable().optional(),
   inputMethod: fieldInputMethodSchema.nullable().optional(),
+  signatureFont: z.enum(signatureFonts).nullable().optional(),
   signerName: nameSchema,
   submittedAt: unixTimestampSchema,
   value: optionalTrimmedString(5000).nullable().optional(),

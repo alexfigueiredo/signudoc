@@ -3,18 +3,18 @@ export const PUBLIC_COPYRIGHT_YEAR = 2026;
 export const publicLegalLinks = [
   {
     href: "/terms",
-    longLabel: "Terms of Service",
-    shortLabel: "Terms",
+    longLabel: "Termos de serviço",
+    shortLabel: "Termos",
   },
   {
     href: "/privacy",
-    longLabel: "Privacy Policy",
-    shortLabel: "Privacy",
+    longLabel: "Política de privacidade",
+    shortLabel: "Privacidade",
   },
   {
     href: "/contact",
-    longLabel: "Contact",
-    shortLabel: "Contact",
+    longLabel: "Contato",
+    shortLabel: "Contato",
   },
 ] as const;
 
@@ -23,8 +23,8 @@ export const publicFooterLinks = [
   publicLegalLinks[1],
   {
     href: "/accessibility",
-    longLabel: "Accessibility Statement",
-    shortLabel: "Accessibility",
+    longLabel: "Declaração de acessibilidade",
+    shortLabel: "Acessibilidade",
   },
   publicLegalLinks[2],
 ] as const;
@@ -51,7 +51,7 @@ export type LegalContactPassage =
 
 const CONTACT_PAGE_LINK: LegalInlinePart = {
   href: "/contact",
-  label: "Contact",
+  label: "Contato",
   type: "contact",
 };
 
@@ -101,23 +101,23 @@ export function buildLegalContactParts(
       return emailPart
         ? [
             {
-              text: "To request access, correction, deletion, or account closure, email ",
+              text: "Para pedir acesso, correção, exclusão ou o encerramento da conta, escreva para ",
               type: "text",
             },
             emailPart,
             {
-              text: " or use the in-app account-closure request flow when available.",
+              text: " ou use a opção de pedir o encerramento da conta no próprio aplicativo, quando disponível.",
               type: "text",
             },
           ]
         : [
             {
-              text: "To request access, correction, deletion, or account closure, submit a request through the ",
+              text: "Para pedir acesso, correção, exclusão ou o encerramento da conta, envie um pedido pela página ",
               type: "text",
             },
             CONTACT_PAGE_LINK,
             {
-              text: " page or use the in-app account-closure request flow when available.",
+              text: " ou use a opção de pedir o encerramento da conta no próprio aplicativo, quando disponível.",
               type: "text",
             },
           ];
@@ -126,28 +126,28 @@ export function buildLegalContactParts(
       return emailPart
         ? [
             {
-              text: "Privacy questions, requests, and complaints may be sent to ",
+              text: "Dúvidas, pedidos e reclamações sobre privacidade podem ser enviados para ",
               type: "text",
             },
             emailPart,
-            { text: " or through the ", type: "text" },
+            { text: " ou pela página ", type: "text" },
             CONTACT_PAGE_LINK,
-            { text: " page.", type: "text" },
+            { text: ".", type: "text" },
           ]
         : [
             {
-              text: "Privacy questions, requests, and complaints may be sent through the ",
+              text: "Dúvidas, pedidos e reclamações sobre privacidade podem ser enviados pela página ",
               type: "text",
             },
             CONTACT_PAGE_LINK,
-            { text: " page.", type: "text" },
+            { text: ".", type: "text" },
           ];
 
     case "terms_closure":
       return emailPart
         ? [
             {
-              text: "Account-closure requests may be submitted through the settings page or by contacting ",
+              text: "O encerramento da conta pode ser pedido na página de configurações ou pelo e-mail ",
               type: "text",
             },
             emailPart,
@@ -155,39 +155,39 @@ export function buildLegalContactParts(
           ]
         : [
             {
-              text: "Account-closure requests may be submitted through the settings page or through the ",
+              text: "O encerramento da conta pode ser pedido na página de configurações ou pela página ",
               type: "text",
             },
             CONTACT_PAGE_LINK,
-            { text: " page.", type: "text" },
+            { text: ".", type: "text" },
           ];
 
     case "terms_contact":
       return emailPart
         ? [
             {
-              text: "Questions about these Terms may be sent to ",
+              text: "Dúvidas sobre estes Termos podem ser enviadas para ",
               type: "text",
             },
             emailPart,
-            { text: " or through the ", type: "text" },
+            { text: " ou pela página ", type: "text" },
             CONTACT_PAGE_LINK,
-            { text: " page.", type: "text" },
+            { text: ".", type: "text" },
           ]
         : [
             {
-              text: "Questions about these Terms may be sent through the ",
+              text: "Dúvidas sobre estes Termos podem ser enviadas pela página ",
               type: "text",
             },
             CONTACT_PAGE_LINK,
-            { text: " page.", type: "text" },
+            { text: ".", type: "text" },
           ];
 
     case "accessibility_assistance":
       return emailPart
         ? [
             {
-              text: "If you need help creating, sending, reviewing, or signing a document, email ",
+              text: "Se você precisar de ajuda para criar, enviar, revisar ou assinar um documento, escreva para ",
               type: "text",
             },
             emailPart,
@@ -195,32 +195,32 @@ export function buildLegalContactParts(
           ]
         : [
             {
-              text: "If you need help creating, sending, reviewing, or signing a document, reach out through the ",
+              text: "Se você precisar de ajuda para criar, enviar, revisar ou assinar um documento, fale conosco pela página ",
               type: "text",
             },
             CONTACT_PAGE_LINK,
-            { text: " page.", type: "text" },
+            { text: ".", type: "text" },
           ];
 
     case "accessibility_feedback":
       return emailPart
         ? [
             {
-              text: "Accessibility feedback helps us prioritize the right fixes. If you find a barrier, email ",
+              text: "Comentários sobre acessibilidade nos ajudam a priorizar as correções certas. Se você encontrar uma barreira, escreva para ",
               type: "text",
             },
             emailPart,
-            { text: " or use the ", type: "text" },
+            { text: " ou use a página ", type: "text" },
             CONTACT_PAGE_LINK,
-            { text: " page.", type: "text" },
+            { text: ".", type: "text" },
           ]
         : [
             {
-              text: "Accessibility feedback helps us prioritize the right fixes. If you find a barrier, use the ",
+              text: "Comentários sobre acessibilidade nos ajudam a priorizar as correções certas. Se você encontrar uma barreira, use a página ",
               type: "text",
             },
             CONTACT_PAGE_LINK,
-            { text: " page.", type: "text" },
+            { text: ".", type: "text" },
           ];
   }
 }

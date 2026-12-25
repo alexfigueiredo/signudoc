@@ -43,7 +43,10 @@ export async function PUT(
   } catch (error) {
     if (error instanceof ZodError) {
       return NextResponse.json(
-        { error: error.issues[0]?.message ?? "Invalid signer request." },
+        {
+          error:
+            error.issues[0]?.message ?? "Solicitação de signatários inválida.",
+        },
         { status: 400 },
       );
     }
@@ -64,7 +67,7 @@ export async function PUT(
     });
 
     return NextResponse.json(
-      { error: "Unable to update this template's signers." },
+      { error: "Não foi possível atualizar os signatários deste modelo." },
       { status: 500 },
     );
   }

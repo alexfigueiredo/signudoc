@@ -13,7 +13,11 @@ import {
 
 import type { FieldRecord } from "../schemas/field.ts";
 import { normalizedRectToPdfRect } from "../utils/pdf-coords.ts";
-import { shouldStampField, stampFieldValue } from "./pdf-finalize.ts";
+import {
+  shouldStampField,
+  signatureFacesFor,
+  stampFieldValue,
+} from "./pdf-finalize.ts";
 import { embedTextFaces } from "./pdf-fonts.ts";
 import {
   displayedRectToUserSpaceBox,
@@ -298,13 +302,7 @@ export async function prepareSignerRevision(
       const faces = await embedTextFaces(
         document,
         [fields.map((field) => field.value)],
-        {
-          signature: fields.some(
-            (field) =>
-              (field.type === "signature" || field.type === "initials") &&
-              field.inputMethod !== "drawn",
-          ),
-        },
+        signatureFacesFor(fields),
       );
       const imageCache = new Map<string, PDFImage>();
       const storedPages = new Map(pages.map((page) => [page.pageNumber, page]));
@@ -333,7 +331,11 @@ export async function prepareSignerRevision(
         await stampFieldValue(
           field,
           scratch,
-          { auditRegular: faces.regular, signature: faces.signature },
+          {
+            auditRegular: faces.regular,
+            signature: faces.signature,
+            signatures: faces.signatures,
+          },
           imageCache,
           document,
           imageStore,

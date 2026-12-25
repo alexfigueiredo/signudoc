@@ -31,56 +31,58 @@ test("a small date box still shows its label and its date", async ({
   await test.step("the sender shrinks a date box and still sees its label", async () => {
     await signInAsAdministrator(page);
     await page.goto("/envelopes/new");
-    await page.getByLabel("Envelope title").fill("Small date box");
+    await page.getByLabel("Título do documento").fill("Small date box");
     await page
-      .getByLabel("Upload PDF")
+      .getByLabel("Enviar PDF")
       .setInputFiles(await writeSamplePdf(testInfo.outputPath("small.pdf")));
-    await page.getByRole("button", { name: "Next ->" }).click();
-    await page.getByLabel("Signer 1 name").fill("Sam Small");
-    await page.getByLabel("Signer 1 email").fill(SIGNER_EMAIL);
-    await page.getByRole("button", { name: "Next →" }).click();
+    await page.getByRole("button", { name: "Avançar →" }).click();
+    await page.getByLabel("Nome do signatário 1").fill("Sam Small");
+    await page.getByLabel("E-mail do signatário 1").fill(SIGNER_EMAIL);
+    await page.getByRole("button", { name: "Avançar →" }).click();
     await expect(page).toHaveURL(/\/prepare$/);
 
-    await page.getByRole("button", { exact: true, name: "Signature" }).click();
+    await page.getByRole("button", { exact: true, name: "Assinatura" }).click();
 
-    const target = page.getByLabel("Place Signature on page 1");
+    const target = page.getByLabel("Posicionar o campo Assinatura na página 1");
     const box = (await target.boundingBox())!;
 
     await target.click({
       position: { x: box.width * 0.4, y: box.height * 0.3 },
     });
-    await expect(page.getByRole("status")).toHaveText("Saved");
+    await expect(page.getByRole("status")).toHaveText("Salvo");
     await page
-      .getByRole("button", { exact: true, name: "Date" })
+      .getByRole("button", { exact: true, name: "Data" })
       .first()
       .click();
     await page
-      .getByLabel("Place Date on page 1")
+      .getByLabel("Posicionar o campo Data na página 1")
       .click({ position: { x: box.width * 0.4, y: box.height * 0.4 } });
-    await expect(page.getByRole("status")).toHaveText("Saved");
+    await expect(page.getByRole("status")).toHaveText("Salvo");
 
-    const dateField = page.getByRole("button", { name: "Sam Small · Date" });
+    const dateField = page.getByRole("button", { name: "Sam Small · Data" });
     const before = (await dateField.boundingBox())!;
 
     // Shorter and narrower than the size below which the label used to hide.
     await dragBy(
       page,
-      page.getByRole("button", { name: "Resize Date field from bottom-right" }),
+      page.getByRole("button", {
+        name: "Redimensionar o campo Data pelo canto inferior direito",
+      }),
       -before.width * 0.4,
       -before.height * 0.4,
     );
-    await expect(page.getByRole("status")).toHaveText("Saved");
-    await expect(dateField.getByText("Date", { exact: true })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("Salvo");
+    await expect(dateField.getByText("Data", { exact: true })).toBeVisible();
 
-    await page.getByRole("button", { name: "Next →" }).click();
-    await page.getByRole("button", { name: "Send envelope" }).click();
+    await page.getByRole("button", { name: "Avançar →" }).click();
+    await page.getByRole("button", { name: "Enviar documento" }).click();
 
     const confirmation = page.getByRole("dialog", {
-      name: "Send this envelope?",
+      name: "Enviar este documento?",
     });
 
     await confirmation.getByRole("checkbox").check();
-    await confirmation.getByRole("button", { name: "Send now" }).click();
+    await confirmation.getByRole("button", { name: "Enviar agora" }).click();
     await expect(page).toHaveURL(/\/envelopes\/[^/]+$/);
   });
 
@@ -96,18 +98,20 @@ test("a small date box still shows its label and its date", async ({
 
     await signerPage.goto(extractLink(invitation.text, "/sign/"));
 
-    const consent = signerPage.getByRole("dialog", { name: "Before you sign" });
+    const consent = signerPage.getByRole("dialog", {
+      name: "Antes de assinar",
+    });
 
     await consent
       .getByRole("checkbox", {
-        name: "I agree to use electronic records and signatures",
+        name: "Concordo em usar registros e assinaturas eletrônicos",
       })
       .check();
-    await consent.getByRole("button", { name: "Agree and continue" }).click();
+    await consent.getByRole("button", { name: "Aceitar e continuar" }).click();
 
     const date = signerPage
       .locator("[data-signing-field] p")
-      .filter({ hasText: /^[A-Z][a-z]+ \d{1,2}, \d{4}$/ });
+      .filter({ hasText: /^\d{2}\/\d{2}\/\d{4}$/ });
 
     await expect(date).toBeVisible();
 
@@ -141,14 +145,14 @@ async function openInvitation(browser: Browser, email: string, mobile = false) {
 
   await signerPage.goto(extractLink(invitation.text, "/sign/"));
 
-  const consent = signerPage.getByRole("dialog", { name: "Before you sign" });
+  const consent = signerPage.getByRole("dialog", { name: "Antes de assinar" });
 
   await consent
     .getByRole("checkbox", {
-      name: "I agree to use electronic records and signatures",
+      name: "Concordo em usar registros e assinaturas eletrônicos",
     })
     .check();
-  await consent.getByRole("button", { name: "Agree and continue" }).click();
+  await consent.getByRole("button", { name: "Aceitar e continuar" }).click();
   await expect(consent).toBeHidden();
 
   return { context, signerPage };
@@ -157,48 +161,50 @@ async function openInvitation(browser: Browser, email: string, mobile = false) {
 async function sendSmallAnswers(page: Page, email: string, pdfPath: string) {
   await signInAsAdministrator(page);
   await page.goto("/envelopes/new");
-  await page.getByLabel("Envelope title").fill("Small answers");
+  await page.getByLabel("Título do documento").fill("Small answers");
   await page
-    .getByLabel("Upload PDF")
+    .getByLabel("Enviar PDF")
     .setInputFiles(await writeSamplePdf(pdfPath));
-  await page.getByRole("button", { name: "Next ->" }).click();
-  await page.getByLabel("Signer 1 name").fill("Sam Small");
-  await page.getByLabel("Signer 1 email").fill(email);
-  await page.getByRole("button", { name: "Next →" }).click();
+  await page.getByRole("button", { name: "Avançar →" }).click();
+  await page.getByLabel("Nome do signatário 1").fill("Sam Small");
+  await page.getByLabel("E-mail do signatário 1").fill(email);
+  await page.getByRole("button", { name: "Avançar →" }).click();
   await expect(page).toHaveURL(/\/prepare$/);
 
   const place = async (tool: string, y: number) => {
     await page.getByRole("button", { exact: true, name: tool }).first().click();
-    const target = page.getByLabel(`Place ${tool} on page 1`);
+    const target = page.getByLabel(`Posicionar o campo ${tool} na página 1`);
     const box = (await target.boundingBox())!;
     await target.click({ position: { x: box.width * 0.4, y: box.height * y } });
-    await expect(page.getByRole("status")).toHaveText("Saved");
+    await expect(page.getByRole("status")).toHaveText("Salvo");
   };
 
-  await place("Signature", 0.2);
-  await place("Text", 0.35);
+  await place("Assinatura", 0.2);
+  await place("Texto", 0.35);
   const textBox = (await page
-    .getByRole("button", { name: "Sam Small · Text" })
+    .getByRole("button", { name: "Sam Small · Texto" })
     .boundingBox())!;
   await dragBy(
     page,
-    page.getByRole("button", { name: "Resize Text field from bottom-right" }),
+    page.getByRole("button", {
+      name: "Redimensionar o campo Texto pelo canto inferior direito",
+    }),
     0,
     -textBox.height * 0.55,
   );
-  await expect(page.getByRole("status")).toHaveText("Saved");
-  await place("Number", 0.5);
-  await place("Date", 0.75);
-  await place("Name", 0.85);
-  await place("Dropdown", 0.65);
-  await page.getByRole("textbox", { name: "Choices" }).fill("Monthly\nYearly");
-  await page.getByRole("button", { name: "Next →" }).click();
-  await page.getByRole("button", { name: "Send envelope" }).click();
+  await expect(page.getByRole("status")).toHaveText("Salvo");
+  await place("Número", 0.5);
+  await place("Data", 0.75);
+  await place("Nome", 0.85);
+  await place("Lista suspensa", 0.65);
+  await page.getByRole("textbox", { name: "Opções" }).fill("Monthly\nYearly");
+  await page.getByRole("button", { name: "Avançar →" }).click();
+  await page.getByRole("button", { name: "Enviar documento" }).click();
   const confirmation = page.getByRole("dialog", {
-    name: "Send this envelope?",
+    name: "Enviar este documento?",
   });
   await confirmation.getByRole("checkbox").check();
-  await confirmation.getByRole("button", { name: "Send now" }).click();
+  await confirmation.getByRole("button", { name: "Enviar agora" }).click();
   await expect(page).toHaveURL(/\/envelopes\/[^/]+$/);
 }
 
@@ -229,13 +235,13 @@ test("mobile signing keeps small answers visible during and after editing", asyn
   const stamps = signerPage.locator("[data-signing-field] p");
   await expect(stamps.filter({ hasText: "Sam Small" })).toBeVisible();
   await expect(
-    stamps.filter({ hasText: /^[A-Z][a-z]+ \d{1,2}, \d{4}$/ }),
+    stamps.filter({ hasText: /^\d{2}\/\d{2}\/\d{4}$/ }),
   ).toBeVisible();
 
   for (const [label, value] of [
-    ["Enter text", "42 Maple"],
-    ["Enter a number", "12.5"],
-    ["Choose one", "Yearly"],
+    ["Digite o texto", "42 Maple"],
+    ["Digite um número", "12.5"],
+    ["Escolha uma opção", "Yearly"],
   ]) {
     const trigger = signerPage.getByRole("button", {
       name: new RegExp(`^${label}`),
@@ -247,20 +253,20 @@ test("mobile signing keeps small answers visible during and after editing", asyn
     await expect(control).toBeFocused();
     await expect(control).toHaveCSS("font-size", "16px");
     expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    if (label === "Choose one") {
+    if (label === "Escolha uma opção") {
       await control.selectOption(value);
     } else {
-      if (label === "Enter a number") {
+      if (label === "Digite um número") {
         await expect(control).toHaveAttribute("inputmode", "decimal");
         await control.fill("12,5");
         await expect(control).toHaveAttribute("aria-invalid", "true");
         await expect(control).toHaveAccessibleDescription(
-          "Enter a number, such as 1250 or 12.5.",
+          "Digite um número, como 1250 ou 12.5.",
         );
         // Closed again, the small field still tells a screen reader why.
-        await dialog.getByRole("button", { name: "Done" }).tap();
+        await dialog.getByRole("button", { name: "Pronto" }).tap();
         await expect(trigger).toHaveAccessibleDescription(
-          "Enter a number, such as 1250 or 12.5.",
+          "Digite um número, como 1250 ou 12.5.",
         );
         await trigger.tap();
         await expect(control).toBeFocused();
@@ -270,7 +276,7 @@ test("mobile signing keeps small answers visible during and after editing", asyn
     await expect(control).toHaveValue(value);
     await expect(control).toBeVisible();
     await expect(control).not.toHaveCSS("color", "rgba(0, 0, 0, 0)");
-    await dialog.getByRole("button", { name: "Done" }).tap();
+    await dialog.getByRole("button", { name: "Pronto" }).tap();
     await expect(trigger).toBeFocused();
     const answer = trigger.getByText(value, { exact: true });
     await expect(answer).toBeVisible();
@@ -286,12 +292,12 @@ test("mobile signing keeps small answers visible during and after editing", asyn
   }
 
   await test.step("edit a small field while the document is zoomed in", async () => {
-    await signerPage.getByRole("button", { name: "Zoom in" }).tap();
+    await signerPage.getByRole("button", { name: "Aumentar zoom" }).tap();
     await expect(signerPage.getByText("110%", { exact: true })).toBeVisible();
-    const trigger = signerPage.getByRole("button", { name: /^Enter text/ });
+    const trigger = signerPage.getByRole("button", { name: /^Digite o texto/ });
     await expect(trigger).toBeVisible();
     await trigger.tap();
-    const dialog = signerPage.getByRole("dialog", { name: "Enter text" });
+    const dialog = signerPage.getByRole("dialog", { name: "Digite o texto" });
     const input = dialog.getByRole("textbox");
     await input.tap();
     await input.fill("Oak St");
@@ -300,7 +306,7 @@ test("mobile signing keeps small answers visible during and after editing", asyn
     await expect(trigger.getByText("Oak St", { exact: true })).toBeVisible();
     await trigger.tap();
     await expect(input).toHaveValue("Oak St");
-    await dialog.getByRole("button", { name: "Done" }).tap();
+    await dialog.getByRole("button", { name: "Pronto" }).tap();
   });
   const signingUrl = signerPage.url();
   await context.close();
@@ -311,7 +317,7 @@ test("mobile signing keeps small answers visible during and after editing", asyn
         viewport: { width: 1440, height: 900 },
       });
       await desktop.goto(signingUrl);
-      const number = desktop.getByRole("textbox", { name: "Enter a number" });
+      const number = desktop.getByRole("textbox", { name: "Digite um número" });
       const field = desktop
         .locator("[data-signing-field]")
         .filter({ has: number });
@@ -324,21 +330,21 @@ test("mobile signing keeps small answers visible during and after editing", asyn
       await expect(number).toHaveCSS("font-size", "14px");
       await expect(number).toHaveCSS("padding-left", "8px");
       await expect(number).toHaveAccessibleDescription(
-        "Enter a number, such as 1250 or 12.5.",
+        "Digite um número, como 1250 ou 12.5.",
       );
       await desktop.setViewportSize({ width: 360, height: 800 });
       await expect(
-        desktop.getByRole("button", { name: /^Enter text/ }),
+        desktop.getByRole("button", { name: /^Digite o texto/ }),
       ).toBeVisible();
       await expect(number).toBeFocused();
       await expect(number).toHaveCSS("font-size", "16px");
       await number.fill("12.5");
       await number.blur();
       const trigger = desktop.getByRole("button", {
-        name: "Enter a number: 12.5",
+        name: "Digite um número: 12.5",
       });
       await trigger.click();
-      const dialog = desktop.getByRole("dialog", { name: "Enter a number" });
+      const dialog = desktop.getByRole("dialog", { name: "Digite um número" });
       const input = dialog.getByRole("textbox");
       await expect(input).toBeFocused();
       await desktop.setViewportSize({ width: 1440, height: 900 });
@@ -366,23 +372,23 @@ test("a long Japanese name fits its box, and a later signer sees an earlier type
   await test.step("the sender places a name and a signature for each signer", async () => {
     await signInAsAdministrator(page);
     await page.goto("/envelopes/new");
-    await page.getByLabel("Envelope title").fill("Wide name");
+    await page.getByLabel("Título do documento").fill("Wide name");
     await page
-      .getByLabel("Upload PDF")
+      .getByLabel("Enviar PDF")
       .setInputFiles(await writeSamplePdf(testInfo.outputPath("wide.pdf")));
-    await page.getByRole("button", { name: "Next ->" }).click();
-    await page.getByLabel("Signer 1 name").fill(LONG_JAPANESE_NAME);
-    await page.getByLabel("Signer 1 email").fill(firstEmail);
-    await page.getByRole("button", { name: "+ Add another signer" }).click();
-    await page.getByLabel("Signer 2 name").fill(second.name);
-    await page.getByLabel("Signer 2 email").fill(second.email);
-    await page.getByRole("button", { name: "Next →" }).click();
+    await page.getByRole("button", { name: "Avançar →" }).click();
+    await page.getByLabel("Nome do signatário 1").fill(LONG_JAPANESE_NAME);
+    await page.getByLabel("E-mail do signatário 1").fill(firstEmail);
+    await page.getByRole("button", { name: "+ Adicionar signatário" }).click();
+    await page.getByLabel("Nome do signatário 2").fill(second.name);
+    await page.getByLabel("E-mail do signatário 2").fill(second.email);
+    await page.getByRole("button", { name: "Avançar →" }).click();
     await expect(page).toHaveURL(/\/prepare$/);
 
     const place = async (tool: string, signer: string, y: number) => {
       await page
         .getByRole("button", {
-          name: new RegExp(`${signer} \\d+ fields? placed`),
+          name: new RegExp(`${signer} \\d+ campos? posicionados?`),
         })
         .click();
       await page
@@ -390,27 +396,27 @@ test("a long Japanese name fits its box, and a later signer sees an earlier type
         .first()
         .click();
 
-      const target = page.getByLabel(`Place ${tool} on page 1`);
+      const target = page.getByLabel(`Posicionar o campo ${tool} na página 1`);
       const box = (await target.boundingBox())!;
 
       await target.click({
         position: { x: box.width * 0.4, y: box.height * y },
       });
-      await expect(page.getByRole("status")).toHaveText("Saved");
+      await expect(page.getByRole("status")).toHaveText("Salvo");
     };
 
-    await place("Signature", LONG_JAPANESE_NAME, 0.2);
-    await place("Name", LONG_JAPANESE_NAME, 0.3);
-    await place("Signature", second.name, 0.5);
-    await page.getByRole("button", { name: "Next →" }).click();
-    await page.getByRole("button", { name: "Send envelope" }).click();
+    await place("Assinatura", LONG_JAPANESE_NAME, 0.2);
+    await place("Nome", LONG_JAPANESE_NAME, 0.3);
+    await place("Assinatura", second.name, 0.5);
+    await page.getByRole("button", { name: "Avançar →" }).click();
+    await page.getByRole("button", { name: "Enviar documento" }).click();
 
     const confirmation = page.getByRole("dialog", {
-      name: "Send this envelope?",
+      name: "Enviar este documento?",
     });
 
     await confirmation.getByRole("checkbox").check();
-    await confirmation.getByRole("button", { name: "Send now" }).click();
+    await confirmation.getByRole("button", { name: "Enviar agora" }).click();
     await expect(page).toHaveURL(/\/envelopes\/[^/]+$/);
   });
 
@@ -430,19 +436,22 @@ test("a long Japanese name fits its box, and a later signer sees an earlier type
       .toBe(true);
 
     await signerPage
-      .getByRole("button", { exact: true, name: "Signature" })
+      .getByRole("button", { exact: true, name: "Assinatura" })
       .click();
     const dialog = signerPage.getByRole("dialog", {
-      name: "Add your signature",
+      name: "Adicione sua assinatura",
     });
 
     // Short, so its box has room on both sides.
-    await dialog.getByLabel("Type signature").fill("Hanako");
-    await dialog.getByRole("button", { name: "Apply signature" }).click();
-    await signerPage.getByRole("button", { name: "Finish" }).click();
+    await dialog.getByLabel("Digite a assinatura").fill("Hanako");
+    // The first style is chosen until the signer picks another.
+    await expect(dialog.getByRole("radio", { name: "Elegante" })).toBeChecked();
+    await dialog.getByRole("radio", { name: "Manuscrita" }).check();
+    await dialog.getByRole("button", { name: "Aplicar assinatura" }).click();
+    await signerPage.getByRole("button", { name: "Concluir" }).click();
     await signerPage
-      .getByRole("dialog", { name: "Finish signing?" })
-      .getByRole("button", { name: "Finish signing" })
+      .getByRole("dialog", { name: "Concluir a assinatura?" })
+      .getByRole("button", { name: "Concluir assinatura" })
       .click();
     await expect(signerPage).toHaveURL(/\/sign\/[^/]+\/done/);
     await context.close();
@@ -456,6 +465,8 @@ test("a long Japanese name fits its box, and a later signer sees an earlier type
       .filter({ hasText: "Hanako" });
 
     await expect(signature).toBeVisible();
+    // In the style that signer chose, not the one chosen by default.
+    await expect(signature).toHaveAttribute("style", /laBelleAurore/);
 
     const offset = await signature.evaluate((element) => {
       const box = element

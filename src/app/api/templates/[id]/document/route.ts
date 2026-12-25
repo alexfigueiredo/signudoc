@@ -64,7 +64,7 @@ export async function GET(
     });
 
     return NextResponse.json(
-      { error: "Unable to open this template's document." },
+      { error: "Não foi possível abrir o documento deste modelo." },
       { status: 500 },
     );
   }

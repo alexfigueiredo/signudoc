@@ -411,10 +411,10 @@ test("someone with an unconfirmed password account stays signed out on SSO until
 
   assert.equal(errorCode, "account_not_linked");
   assert.equal(await sessionUser(auth, refused.cookies), null);
-  assert.match(describeSsoError(errorCode), /email address must be confirmed/i);
+  assert.match(describeSsoError(errorCode), /e-mail precisa ser confirmado/i);
   assert.notEqual(
     describeSsoError(errorCode),
-    "Single sign-on did not finish. Please try again.",
+    "O login único não foi concluído. Tente de novo.",
   );
 
   const failed = (await listSystemAuditEvents({ limit: 100 }, database)).find(

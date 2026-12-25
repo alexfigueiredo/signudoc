@@ -15,28 +15,30 @@ test("Back from Place fields keeps a field placed just before it", async ({
   const pdfPath = await writeSamplePdf(testInfo.outputPath("back.pdf"));
 
   await page.goto("/envelopes/new");
-  await page.getByLabel("Envelope title").fill("Placed then back");
-  await page.getByLabel("Upload PDF").setInputFiles(pdfPath);
-  await page.getByRole("button", { name: "Next ->" }).click();
+  await page.getByLabel("Título do documento").fill("Placed then back");
+  await page.getByLabel("Enviar PDF").setInputFiles(pdfPath);
+  await page.getByRole("button", { name: "Avançar →" }).click();
   await expect(page).toHaveURL(/\/envelopes\/[^/]+\/signers$/);
 
   const envelopeId =
     /\/envelopes\/([^/]+)\/signers$/.exec(page.url())?.[1] ?? "";
 
-  await page.getByLabel("Signer 1 name").fill("Bailey Back");
-  await page.getByLabel("Signer 1 email").fill("bailey.back@example.com");
-  await page.getByRole("button", { name: "Next →" }).click();
+  await page.getByLabel("Nome do signatário 1").fill("Bailey Back");
+  await page
+    .getByLabel("E-mail do signatário 1")
+    .fill("bailey.back@example.com");
+  await page.getByRole("button", { name: "Avançar →" }).click();
   await expect(page).toHaveURL(/\/prepare$/);
-  await expect(
-    page.getByRole("img", { name: "Rendered PDF page 1" }),
-  ).toBeVisible();
+  await expect(page.getByRole("img", { name: "Página 1" })).toBeVisible();
 
-  const back = page.getByRole("link", { exact: true, name: "Back" });
+  const back = page.getByRole("link", { exact: true, name: "Voltar" });
   const backBox = await back.boundingBox();
 
-  await page.getByRole("button", { exact: true, name: "Signature" }).click();
+  await page.getByRole("button", { exact: true, name: "Assinatura" }).click();
 
-  const placementTarget = page.getByLabel("Place Signature on page 1");
+  const placementTarget = page.getByLabel(
+    "Posicionar o campo Assinatura na página 1",
+  );
   const box = await placementTarget.boundingBox();
 
   expect(box).not.toBeNull();
@@ -48,7 +50,7 @@ test("Back from Place fields keeps a field placed just before it", async ({
     position: { x: box!.width * 0.3, y: box!.height * 0.6 },
   });
   await expect(
-    page.getByRole("button", { name: "Bailey Back · Sign" }),
+    page.getByRole("button", { name: "Bailey Back · Assinar" }),
   ).toBeVisible();
   await page.mouse.click(
     backBox!.x + backBox!.width / 2,
@@ -59,6 +61,6 @@ test("Back from Place fields keeps a field placed just before it", async ({
 
   await page.goto(`/envelopes/${envelopeId}/prepare`);
   await expect(
-    page.getByRole("button", { name: "Bailey Back · Sign" }),
+    page.getByRole("button", { name: "Bailey Back · Assinar" }),
   ).toBeVisible();
 });

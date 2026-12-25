@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   }
 
   const uploadRequest = await readPdfUploadRequest(request, {
-    invalidMessage: "Invalid template request.",
+    invalidMessage: "Solicitação de modelo inválida.",
     labelKey: "name",
     labelSchema: templateNameInputSchema,
     userId: session.user.id,
@@ -90,7 +90,9 @@ export async function POST(request: Request) {
 
     if (error instanceof ZodError) {
       return NextResponse.json(
-        { error: error.issues[0]?.message ?? "Invalid template request." },
+        {
+          error: error.issues[0]?.message ?? "Solicitação de modelo inválida.",
+        },
         { status: 400 },
       );
     }
@@ -111,7 +113,7 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(
-      { error: "Unable to create the template." },
+      { error: "Não foi possível criar o modelo." },
       { status: 500 },
     );
   } finally {

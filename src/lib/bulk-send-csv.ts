@@ -18,12 +18,12 @@ import {
 export const MAX_BULK_SEND_ROWS = 200;
 
 export const missingBulkSendColumnsMessage =
-  "This CSV needs a name and email column for each signer. For one signer, use name,email. For more than one, name the columns after each role, such as Tenant name,Tenant email.";
+  "O CSV precisa de uma coluna de nome e uma de e-mail para cada signatário. Com um signatário, use nome,email. Com mais de um, use o nome de cada papel, como Inquilino nome,Inquilino email.";
 
 export const ambiguousBulkSendColumnsMessage =
-  "Two signers in this template have names that only differ in spacing, so their columns read the same. Write each signer's columns with the role name exactly as the template spells it, as in the example CSV.";
+  "Dois signatários deste modelo têm nomes que só diferem nos espaços, então as colunas se confundem. Escreva o nome do papel exatamente como está no modelo, como no CSV de exemplo.";
 
-export const bulkSendCapMessage = `A batch can send at most ${String(MAX_BULK_SEND_ROWS)} envelopes.`;
+export const bulkSendCapMessage = `Cada lote envia no máximo ${String(MAX_BULK_SEND_ROWS)} documentos.`;
 
 export type BulkSendSigner = {
   email: string;
@@ -139,8 +139,8 @@ export function copyRecipientPairError(
   }
 
   return hasName
-    ? "Enter the copy recipient's email, or clear the name."
-    : "Enter the copy recipient's name, or clear the email.";
+    ? "Informe o e-mail de quem recebe cópia ou apague o nome."
+    : "Informe o nome de quem recebe cópia ou apague o e-mail.";
 }
 
 function quoteCsvCell(text: string): string {
@@ -267,12 +267,12 @@ function cellAt(row: readonly string[], index: number): string {
 
 export function csvHeadersForRoles(roleNames: readonly string[]): string[] {
   if (roleNames.length === 1) {
-    return ["name", "email", "title"];
+    return ["nome", "email", "título"];
   }
 
   return [
-    ...roleNames.flatMap((name) => [`${name} name`, `${name} email`]),
-    "title",
+    ...roleNames.flatMap((name) => [`${name} nome`, `${name} email`]),
+    "título",
   ];
 }
 
@@ -280,14 +280,17 @@ export function csvHeadersForRoles(roleNames: readonly string[]): string[] {
  * The sample CSV the send-many page fills in for the sender. It is read
  * back by parseBulkSendCsv, never opened in a spreadsheet, so its cells
  * skip the formula apostrophe: a role named "- Client" must give a
- * "- Client name" header the importer matches.
+ * "- Client nome" header the importer matches.
  */
 export function exampleCsvForRoles(roleNames: readonly string[]): string {
   const headers = csvHeadersForRoles(roleNames);
 
   if (roleNames.length === 1) {
     return joinCsv(
-      [headers, ["Jane Smith", "jane@company.com", "NDA for Jane Smith"]],
+      [
+        headers,
+        ["Maria Silva", "maria@empresa.com", "Contrato de Maria Silva"],
+      ],
       quoteCsvCell,
     );
   }
@@ -296,21 +299,26 @@ export function exampleCsvForRoles(roleNames: readonly string[]): string {
   // sample addresses are numbered rather than built from the role name.
   const sample = [
     ...roleNames.flatMap((name, index) => [
-      `${name} person`,
-      `signer${String(index + 1)}@company.com`,
+      `Exemplo ${name}`,
+      `signatario${String(index + 1)}@empresa.com`,
     ]),
-    "Agreement",
+    "Contrato",
   ];
 
   return joinCsv([headers, sample], quoteCsvCell);
 }
 
+// Portuguese and English headers are both read.
 function nameColumnAliases(roleName: string, soleRole: boolean): string[] {
-  return soleRole ? ["name", `${roleName} name`] : [`${roleName} name`];
+  const named = [`${roleName} nome`, `${roleName} name`];
+
+  return soleRole ? ["nome", "name", ...named] : named;
 }
 
 function emailColumnAliases(roleName: string, soleRole: boolean): string[] {
-  return soleRole ? ["email", `${roleName} email`] : [`${roleName} email`];
+  const named = [`${roleName} email`, `${roleName} e-mail`];
+
+  return soleRole ? ["email", "e-mail", ...named] : named;
 }
 
 export function parseBulkSendCsv(
@@ -330,7 +338,7 @@ export function parseBulkSendCsv(
 
   const headers = table[0]!;
   const soleRole = roles.length === 1;
-  const titleIndex = findColumn(headers, ["title"]);
+  const titleIndex = findColumn(headers, ["título", "titulo", "title"]);
   const columns = roles.map((role) => ({
     emailIndex: findColumn(headers, emailColumnAliases(role.name, soleRole)),
     nameIndex: findColumn(headers, nameColumnAliases(role.name, soleRole)),
@@ -353,7 +361,7 @@ export function parseBulkSendCsv(
   const dataRows = table.slice(1);
 
   if (dataRows.length === 0) {
-    return { error: "Add at least one person.", rows: [] };
+    return { error: "Adicione pelo menos uma pessoa.", rows: [] };
   }
 
   const rows = dataRows.map((cells, index) => {
@@ -374,7 +382,7 @@ export function parseBulkSendCsv(
 }
 
 function duplicateRowMessage(rowNumber: number): string {
-  return `This row is the same as row ${String(rowNumber)}.`;
+  return `Esta linha é igual à linha ${String(rowNumber)}.`;
 }
 
 // Who fills each role, in order. Two people may share an address, so a
@@ -416,23 +424,23 @@ function firstSignerProblem(
 
   for (const signer of signers) {
     if (signer.name.length === 0) {
-      return "Name is required.";
+      return "Informe o nome.";
     }
 
     const named = nameSchema.safeParse(signer.name);
 
     if (!named.success) {
-      return named.error.issues[0]?.message ?? "Name is required.";
+      return named.error.issues[0]?.message ?? "Informe o nome.";
     }
 
     if (signer.email.length === 0) {
-      return "Email is required.";
+      return "Informe o e-mail.";
     }
 
     const addressed = emailSchema.safeParse(signer.email);
 
     if (!addressed.success) {
-      return "Enter a valid email address.";
+      return "Digite um e-mail válido.";
     }
 
     const email = addressed.data.toLowerCase();
@@ -443,7 +451,7 @@ function firstSignerProblem(
     }
 
     if (copyRecipientEmails.has(email)) {
-      return "This address is already a signer or a copy recipient.";
+      return "Este e-mail já é de um signatário ou destinatário de cópia.";
     }
 
     people.add(person);
@@ -490,7 +498,7 @@ export function validateBulkSendRows(
       results.push(
         skipped(
           row,
-          title.error.issues[0]?.message ?? "Give the envelope a title.",
+          title.error.issues[0]?.message ?? "Dê um título ao documento.",
         ),
       );
       continue;
@@ -534,21 +542,28 @@ export function validateBulkSendRows(
   return results;
 }
 
+const resultStatusLabels: Record<BulkSendRowStatus, string> = {
+  failed: "Falhou",
+  ok: "Pronto",
+  sent: "Enviado",
+  skipped: "Ignorado",
+};
+
 export function serializeBulkSendResultsCsv(
   rows: readonly BulkSendRowResult[],
   roleNames: readonly string[],
 ): string {
   const headers = [
-    "Row",
+    "Linha",
     "Status",
-    "Reason",
-    "Title",
-    ...roleNames.flatMap((name) => [`${name} name`, `${name} email`]),
-    "Envelope",
+    "Motivo",
+    "Título",
+    ...roleNames.flatMap((name) => [`${name} nome`, `${name} email`]),
+    "Documento",
   ];
   const body = rows.map((row) => [
     String(row.rowNumber),
-    row.status,
+    resultStatusLabels[row.status],
     row.reason ?? "",
     row.title,
     ...roleNames.flatMap((_, index) => [

@@ -74,14 +74,33 @@ test("a one-signer CSV uses name and email, or the role's columns, and title is 
   assert.equal(prefixed.rows[0]?.signers[0]?.name, "Lou");
 });
 
+test("Portuguese and English headers are both read", () => {
+  for (const header of [
+    "nome,email,título",
+    "Nome,E-mail,Titulo",
+    "name,email,title",
+    "Signer 1 nome,Signer 1 e-mail,título",
+  ]) {
+    const parsed = parseBulkSendCsv(
+      `${header}\nAnn,ann@example.test,Lease for Ann\n`,
+      oneRole,
+      "Lease",
+    );
+
+    assert.equal(parsed.error, null, header);
+    assert.equal(parsed.rows[0]?.title, "Lease for Ann", header);
+    assert.equal(parsed.rows[0]?.signers[0]?.email, "ann@example.test", header);
+  }
+});
+
 test("the example CSV round-trips for role names a spreadsheet would read as formulas", () => {
   const roles = [{ name: "- Client" }, { name: "=Vendor" }];
   const csv = exampleCsvForRoles(roles.map((role) => role.name));
   const parsed = parseBulkSendCsv(csv, roles, "Lease");
 
   assert.equal(parsed.error, null);
-  assert.equal(parsed.rows[0]?.signers[0]?.name, "- Client person");
-  assert.match(csv, /^- Client name,- Client email,=Vendor name,/);
+  assert.equal(parsed.rows[0]?.signers[0]?.name, "Exemplo - Client");
+  assert.match(csv, /^- Client nome,- Client email,=Vendor nome,/);
 });
 
 test("the example rows pass validation for role names with punctuation or non-English letters", () => {
@@ -109,7 +128,7 @@ test("a multi-role CSV names each role's columns, and the example round-trips", 
   );
   assert.match(
     csv,
-    /Tenant name,Tenant email,Landlord name,Landlord email,title/,
+    /Tenant nome,Tenant email,Landlord nome,Landlord email,título/,
   );
 });
 
@@ -127,8 +146,8 @@ test("roles that differ only in spacing keep their own columns", () => {
   assert.deepEqual(
     example.rows[0]?.signers.map((signer) => [signer.roleName, signer.email]),
     [
-      ["Client Advisor", "signer1@company.com"],
-      ["Client  Advisor", "signer2@company.com"],
+      ["Client Advisor", "signatario1@empresa.com"],
+      ["Client  Advisor", "signatario2@empresa.com"],
     ],
   );
 
@@ -177,11 +196,11 @@ test("a partly filled copy recipient is refused, and a late preview does not mat
   );
   assert.match(
     copyRecipientPairError("Zofia Copy", "") ?? "",
-    /copy recipient's email/,
+    /e-mail de quem recebe cópia/,
   );
   assert.match(
     copyRecipientPairError("", "zofia@example.test") ?? "",
-    /copy recipient's name/,
+    /nome de quem recebe cópia/,
   );
 
   const checked = {
@@ -212,7 +231,7 @@ test("the header is refused when a signer's columns are missing", () => {
   );
   assert.equal(
     parseBulkSendCsv("name,email\n", oneRole, "NDA").error,
-    "Add at least one person.",
+    "Adicione pelo menos uma pessoa.",
   );
 });
 
@@ -236,11 +255,11 @@ test("a missing name, a bad email, a duplicate row and the same person twice are
     rows.map((row) => [row.rowNumber, row.status, row.reason]),
     [
       [1, "ok", null],
-      [2, "skipped", "Name is required."],
-      [3, "skipped", "Enter a valid email address."],
-      [4, "skipped", "This row is the same as row 1."],
+      [2, "skipped", "Informe o nome."],
+      [3, "skipped", "Digite um e-mail válido."],
+      [4, "skipped", "Esta linha é igual à linha 1."],
       [5, "ok", null],
-      [6, "skipped", "This row is the same as row 5."],
+      [6, "skipped", "Esta linha é igual à linha 5."],
     ],
   );
 
@@ -290,7 +309,7 @@ test("rows with the same shared inbox are told apart by who fills each role", ()
     [
       ["ok", null],
       ["ok", null],
-      ["skipped", "This row is the same as row 1."],
+      ["skipped", "Esta linha é igual à linha 1."],
     ],
   );
 });
@@ -334,7 +353,7 @@ test("a title that is too long is skipped, and a copy recipient's address cannot
   );
 
   assert.equal(copyClash[0]?.status, "skipped");
-  assert.match(copyClash[0]?.reason ?? "", /copy recipient/);
+  assert.match(copyClash[0]?.reason ?? "", /destinatário de cópia/);
 });
 
 test("the 201st row is skipped and the first 200 stay", () => {
@@ -399,9 +418,9 @@ test("a results CSV records each row without turning a cell into a formula", () 
 
   assert.match(
     csv,
-    /^Row,Status,Reason,Title,Signer 1 name,Signer 1 email,Envelope\r\n/,
+    /^Linha,Status,Motivo,Título,Signer 1 nome,Signer 1 email,Documento\r\n/,
   );
-  assert.match(csv, /sent,.*\/envelopes\/e1/);
+  assert.match(csv, /Enviado,.*\/envelopes\/e1/);
   assert.match(csv, /"'=HYPERLINK\(""x""\)"/);
   assert.equal(
     serializeCsv([

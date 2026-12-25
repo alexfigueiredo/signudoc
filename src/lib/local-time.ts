@@ -7,13 +7,13 @@
 // places.
 
 export type LocalTimeFormat =
-  /** "December 18, 2026" */
+  /** "18 de dezembro de 2026" */
   | "date"
-  /** "December 18, 2026 at 9:00 PM EST" */
+  /** "18 de dezembro de 2026 às 23:00 BRT" */
   | "dateTime"
-  /** "Dec 18, 2026" */
+  /** "18 de dez. de 2026" */
   | "shortDate"
-  /** "Dec 18, 9:00 PM EST" */
+  /** "18 de dez., 23:00 BRT" */
   | "shortDateTime";
 
 const FORMAT_OPTIONS: Record<LocalTimeFormat, Intl.DateTimeFormatOptions> = {
@@ -48,7 +48,7 @@ function formatterFor(
   let formatter = formatters.get(key);
 
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-US", {
+    formatter = new Intl.DateTimeFormat("pt-BR", {
       ...FORMAT_OPTIONS[format],
       timeZone,
     });

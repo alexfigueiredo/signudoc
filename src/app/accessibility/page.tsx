@@ -8,8 +8,8 @@ import { findPublicSupportAddress } from "@/lib/public-contact";
 
 export const metadata: Metadata = {
   description:
-    "Read SignuDoc's accessibility statement, current accessibility features, known limitations, and how to request assistance.",
-  title: "Accessibility Statement | SignuDoc",
+    "Leia a declaração de acessibilidade do SignuDoc: recursos atuais, limitações conhecidas e como pedir ajuda.",
+  title: "Declaração de acessibilidade | SignuDoc",
 };
 
 export default async function AccessibilityPage() {
@@ -19,76 +19,78 @@ export default async function AccessibilityPage() {
 
   return (
     <PublicDocumentShell
-      description="SignuDoc is committed to improving accessibility for people with disabilities. This statement describes what is currently supported, the known limitations in our launch-stage product, and how to request assistance or accommodation."
-      lastUpdated="March 25, 2026"
-      title="Accessibility Statement"
+      description="O SignuDoc tem o compromisso de melhorar a acessibilidade para pessoas com deficiência. Esta declaração descreve o que é suportado hoje, as limitações conhecidas do nosso produto em fase de lançamento e como pedir ajuda ou adaptações."
+      lastUpdated="25 de março de 2026"
+      title="Declaração de acessibilidade"
     >
       <section className="space-y-3">
         <h2 className="text-xl font-extrabold tracking-[-0.02em] text-(--fg)">
-          Commitment
+          Compromisso
         </h2>
         <p>
-          We want SignuDoc to be usable by as many people as possible, including
-          people who rely on keyboard navigation, screen readers, zoom, or other
-          assistive technologies. We use accessibility best practices and treat
-          accessibility feedback as a product priority.
+          Queremos que o maior número possível de pessoas consiga usar o
+          SignuDoc, inclusive quem depende de navegação por teclado, leitores de
+          tela, zoom ou outras tecnologias assistivas. Seguimos boas práticas de
+          acessibilidade e tratamos os comentários sobre o tema como prioridade
+          do produto.
         </p>
         <p>
-          SignuDoc is still a launch-stage product, and some parts of the
-          experience are more accessible than others. This statement is intended
-          to be candid about the current state of the product and the help that
-          is available right now.
+          O SignuDoc ainda está em fase de lançamento, e algumas partes da
+          experiência são mais acessíveis do que outras. Esta declaração
+          pretende ser franca sobre o estado atual do produto e a ajuda
+          disponível agora.
         </p>
       </section>
 
       <section className="space-y-4">
         <h2 className="text-xl font-extrabold tracking-[-0.02em] text-(--fg)">
-          What currently works best
+          O que funciona melhor hoje
         </h2>
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            Account creation, log in, dashboard, settings, and most non-canvas
-            forms use semantic controls and are intended to be keyboard
-            navigable.
+            A criação de conta, a entrada, o painel, as configurações e a
+            maioria dos formulários que não usam canvas têm controles semânticos
+            e foram pensados para navegação por teclado.
           </li>
           <li>
-            The signing experience uses keyboard-focusable HTML inputs and
-            buttons layered over the PDF preview, and includes a sidebar summary
-            of assigned fields.
+            A tela de assinatura usa campos e botões HTML que recebem foco pelo
+            teclado, sobrepostos à visualização do PDF, e inclui um resumo
+            lateral dos campos atribuídos.
           </li>
           <li>
-            Status messages, buttons, and form labels are designed to expose
-            meaningful text to assistive technology.
+            As mensagens de status, os botões e os rótulos de formulário foram
+            projetados para oferecer textos claros às tecnologias assistivas.
           </li>
         </ul>
       </section>
 
       <section className="space-y-4">
         <h2 className="text-xl font-extrabold tracking-[-0.02em] text-(--fg)">
-          Known limitations
+          Limitações conhecidas
         </h2>
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            The PDF preview is rendered on a canvas and is therefore not a fully
-            semantic representation of the source document for screen readers.
+            A visualização do PDF é desenhada em um canvas e, por isso, não é
+            uma representação totalmente semântica do documento de origem para
+            leitores de tela.
           </li>
           <li>
-            Sender-side document preparation currently relies heavily on
-            drag-and-drop and pointer-based field placement, which is not yet a
-            fully accessible workflow for blind users or some keyboard-only
-            users.
+            A preparação do documento pelo remetente ainda depende muito de
+            arrastar e soltar e de posicionar campos com o ponteiro, o que ainda
+            não é totalmente acessível para pessoas cegas ou para algumas
+            pessoas que usam só o teclado.
           </li>
           <li>
-            Some uploaded PDFs may contain scanned images, complex layouts, or
-            third-party accessibility issues that SignuDoc cannot fully correct
-            at display time.
+            Alguns PDFs enviados podem conter imagens digitalizadas, layouts
+            complexos ou problemas de acessibilidade de terceiros que o SignuDoc
+            não consegue corrigir por completo na exibição.
           </li>
         </ul>
       </section>
 
       <section className="space-y-3">
         <h2 className="text-xl font-extrabold tracking-[-0.02em] text-(--fg)">
-          Alternative assistance
+          Outras formas de ajuda
         </h2>
         <p>
           <LegalInlineText
@@ -97,37 +99,36 @@ export default async function AccessibilityPage() {
               supportAddress,
             )}
           />{" "}
-          Tell us what part of the workflow you are trying to complete, what
-          assistive technology you use if you are comfortable sharing it, and
-          what kind of accommodation would help.
+          Conte qual parte do processo você está tentando concluir, qual
+          tecnologia assistiva usa, se quiser informar, e que tipo de adaptação
+          ajudaria.
         </p>
         <p>
-          Depending on the situation, we may be able to provide manual
-          assistance, an alternative communication path, or another supported
-          way to complete the workflow.
+          Dependendo da situação, podemos oferecer ajuda manual, outro canal de
+          comunicação ou outra forma de concluir o processo.
         </p>
       </section>
 
       <section className="space-y-3">
         <h2 className="text-xl font-extrabold tracking-[-0.02em] text-(--fg)">
-          Standards and ongoing work
+          Padrões e trabalho em andamento
         </h2>
         <p>
-          We use WCAG 2.2 Level AA as a practical reference point when planning
-          improvements, but we do not claim that every part of SignuDoc fully
-          conforms today.
+          Usamos as WCAG 2.2, nível AA, como referência prática ao planejar
+          melhorias, mas não afirmamos que todas as partes do SignuDoc estejam
+          em plena conformidade hoje.
         </p>
         <p>
-          Our near-term focus includes improving the accessibility of the
-          canvas-based PDF experience, strengthening modal focus behavior,
-          reducing pointer-only interactions, and continuing to expand
-          keyboard-friendly alternatives.
+          Nosso foco de curto prazo inclui melhorar a acessibilidade da
+          visualização de PDF em canvas, aprimorar o comportamento do foco em
+          janelas modais, reduzir as interações que só funcionam com o ponteiro
+          e continuar ampliando as alternativas por teclado.
         </p>
       </section>
 
       <section className="space-y-3">
         <h2 className="text-xl font-extrabold tracking-[-0.02em] text-(--fg)">
-          Feedback
+          Comentários{" "}
         </h2>
         <p>
           <LegalInlineText

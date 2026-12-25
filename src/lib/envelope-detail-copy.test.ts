@@ -12,23 +12,23 @@ import {
 test("copy recipient status copy distinguishes terminal outcomes from pending delivery (issue #238)", () => {
   assert.equal(
     describeCopyRecipientDelivery("draft"),
-    "Gets the finished document once everyone has signed.",
+    "Recebe o documento finalizado depois que todos assinarem.",
   );
   assert.equal(
     describeCopyRecipientDelivery("sent"),
-    "Gets the finished document once everyone has signed.",
+    "Recebe o documento finalizado depois que todos assinarem.",
   );
   assert.equal(
     describeCopyRecipientDelivery("completed"),
-    "Sent the finished document and its certificate.",
+    "Recebeu o documento finalizado e o certificado.",
   );
   assert.equal(
     describeCopyRecipientDelivery("voided"),
-    "No copy was sent because this envelope was voided.",
+    "Nenhuma cópia foi enviada porque este documento foi cancelado.",
   );
   assert.equal(
     describeCopyRecipientDelivery("declined"),
-    "No copy was sent because this envelope was declined.",
+    "Nenhuma cópia foi enviada porque este documento foi recusado.",
   );
 });
 
@@ -38,7 +38,7 @@ test("automatic reminder copy and editability reflect embedded vs email delivery
       delivery: "embedded",
       reminderIntervalDays: null,
     }),
-    "SignuDoc does not send automatic reminders for embedded envelopes.",
+    "O SignuDoc não envia lembretes automáticos para documentos assinados dentro de outro aplicativo.",
   );
   // Even if a pre-existing DB row had a saved interval, embedded delivery
   // never shows an active schedule.
@@ -47,34 +47,34 @@ test("automatic reminder copy and editability reflect embedded vs email delivery
       delivery: "embedded",
       reminderIntervalDays: 5,
     }),
-    "SignuDoc does not send automatic reminders for embedded envelopes.",
+    "O SignuDoc não envia lembretes automáticos para documentos assinados dentro de outro aplicativo.",
   );
   assert.equal(
     describeAutomaticReminders({
       delivery: "email",
       reminderIntervalDays: null,
     }),
-    "Automatic reminders are off.",
+    "Os lembretes automáticos estão desativados.",
   );
   assert.equal(
     describeAutomaticReminders({
       delivery: "email",
       reminderIntervalDays: 1,
     }),
-    "Automatic reminders: every day.",
+    "Lembretes automáticos: todos os dias.",
   );
   assert.equal(
     describeAutomaticReminders({
       delivery: "email",
       reminderIntervalDays: 5,
     }),
-    "Automatic reminders: every 5 days.",
+    "Lembretes automáticos: a cada 5 dias.",
   );
   assert.equal(
     describeAutomaticReminders({
       reminderIntervalDays: 7,
     }),
-    "Automatic reminders: every week.",
+    "Lembretes automáticos: toda semana.",
   );
 
   assert.equal(
@@ -93,7 +93,7 @@ test("automatic reminder copy and editability reflect embedded vs email delivery
 });
 
 test("deadline banner and dialog copy match embedded vs email link recovery (issue #247)", () => {
-  const label = "November 24, 2026 at 6:34 AM UTC";
+  const label = "24 de novembro de 2026 às 6:34 UTC";
 
   const embeddedExpiredBanner = describeEnvelopeDeadline({
     delivery: "embedded",
@@ -103,7 +103,7 @@ test("deadline banner and dialog copy match embedded vs email link recovery (iss
 
   assert.equal(
     embeddedExpiredBanner,
-    `Expired ${label}. Nobody can sign until you set a new deadline and your app requests a fresh signing link.`,
+    `Expirou em ${label}. Ninguém pode assinar até que você defina um novo prazo e seu aplicativo solicite um novo link de assinatura.`,
   );
   assert.equal(
     describeEnvelopeDeadline({
@@ -111,7 +111,7 @@ test("deadline banner and dialog copy match embedded vs email link recovery (iss
       expired: true,
       expiresAt: label,
     }).join(""),
-    `Expired ${label}. Nobody can sign until you set a new deadline.`,
+    `Expirou em ${label}. Ninguém pode assinar até que você defina um novo prazo.`,
   );
   assert.equal(
     describeEnvelopeDeadline({
@@ -119,7 +119,7 @@ test("deadline banner and dialog copy match embedded vs email link recovery (iss
       expired: false,
       expiresAt: label,
     }).join(""),
-    `Expires ${label}.`,
+    `Expira em ${label}.`,
   );
   assert.equal(
     describeEnvelopeDeadline({
@@ -127,7 +127,7 @@ test("deadline banner and dialog copy match embedded vs email link recovery (iss
       expired: false,
       expiresAt: null,
     }).join(""),
-    "No deadline. Each signing link lasts seven days.",
+    "Sem prazo. Cada link de assinatura vale por sete dias.",
   );
 
   const embeddedExpiredNote = describeDeadlineDialogNote({
@@ -135,29 +135,32 @@ test("deadline banner and dialog copy match embedded vs email link recovery (iss
     expired: true,
   });
 
-  assert.doesNotMatch(embeddedExpiredNote, /will work again/i);
-  assert.match(embeddedExpiredNote, /stay expired/i);
-  assert.match(embeddedExpiredNote, /request a fresh signing link/i);
+  assert.doesNotMatch(embeddedExpiredNote, /voltará a funcionar/i);
+  assert.match(embeddedExpiredNote, /continuam expirados/i);
+  assert.match(embeddedExpiredNote, /solicitar um novo link/i);
 
   const embeddedActiveNote = describeDeadlineDialogNote({
     delivery: "embedded",
     expired: false,
   });
 
-  assert.doesNotMatch(embeddedActiveNote, /already sent keeps working/i);
-  assert.match(embeddedActiveNote, /keep their own expiry/i);
-  assert.match(embeddedActiveNote, /request a fresh signing link/i);
+  assert.doesNotMatch(
+    embeddedActiveNote,
+    /já foi enviado continua funcionando/i,
+  );
+  assert.match(embeddedActiveNote, /mantêm a própria validade/i);
+  assert.match(embeddedActiveNote, /solicitar um novo link/i);
 
   assert.equal(
     describeDeadlineDialogNote({ delivery: "email", expired: true }),
-    "The new deadline counts from now. The signing link that was already sent will work again.",
+    "O novo prazo conta a partir de agora. O link de assinatura que já foi enviado voltará a funcionar.",
   );
   assert.equal(
     describeDeadlineDialogNote({ delivery: "email", expired: false }),
-    "The new deadline counts from now. The signing link that was already sent keeps working until then.",
+    "O novo prazo conta a partir de agora. O link de assinatura que já foi enviado continua funcionando até lá.",
   );
   assert.equal(
     describeDeadlineDialogNote({ expired: true }),
-    "The new deadline counts from now. The signing link that was already sent will work again.",
+    "O novo prazo conta a partir de agora. O link de assinatura que já foi enviado voltará a funcionar.",
   );
 });

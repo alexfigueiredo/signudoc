@@ -36,33 +36,33 @@ const tokenStateCopy: Record<
   { description: string; title: string }
 > = {
   error: {
-    title: "Something went wrong. Please try again.",
+    title: "Algo deu errado. Tente de novo.",
     description:
-      "We couldn't load this document right now. Reload the page or request a fresh signing link from the sender.",
+      "Não foi possível carregar este documento agora. Recarregue a página ou peça um novo link ao remetente.",
   },
   expired: {
-    title: "This link has expired",
-    description: "Request a new signing link from the sender.",
+    title: "Este link expirou",
+    description: "Peça um novo link de assinatura ao remetente.",
   },
   "already-signed": {
-    title: "You've already finished",
+    title: "Você já terminou",
     description:
-      "You already signed or approved this document. No further action is needed.",
+      "Você já assinou ou aprovou este documento. Não é preciso fazer mais nada.",
   },
   completed: {
-    title: "This envelope has been completed",
+    title: "Este documento foi concluído",
     description:
-      "Everyone has signed this document. No further action is needed.",
+      "Todos assinaram este documento. Não é preciso fazer mais nada.",
   },
   voided: {
-    title: "This envelope has been voided",
+    title: "Este documento foi cancelado",
     description:
-      "The sender cancelled this document. No further action is needed.",
+      "O remetente cancelou este documento. Não é preciso fazer mais nada.",
   },
   declined: {
-    title: "This envelope has been declined",
+    title: "Este documento foi recusado",
     description:
-      "A signer declined, or an approver rejected, this document. No further action is needed.",
+      "Um signatário recusou ou um aprovador rejeitou este documento. Não é preciso fazer mais nada.",
   },
 };
 
@@ -106,7 +106,7 @@ export function SigningShell({
       <SigningStateScreen
         description={
           embedOrigin && state === "expired"
-            ? "Ask the app you are using for a new signing link."
+            ? "Peça um novo link de assinatura no aplicativo que você está usando."
             : tokenState.description
         }
         title={tokenState.title}

@@ -13,6 +13,14 @@ replace the licenses for redistributed third-party files.
 - **License:** SIL Open Font License 1.1
 - **Full license text:** `src/assets/fonts/LICENSE-GreatVibes-OFL.txt`
 
+### Typed-signature fonts: Allura, La Belle Aurore and Caveat
+
+- **Bundled paths:** `src/assets/fonts/Allura-Regular.ttf`, `src/assets/fonts/LaBelleAurore-Regular.ttf` and `src/assets/fonts/Caveat-Regular.ttf` (the regular weight cut from the variable font with `fonttools varLib.instancer`), with WOFF2 copies in `src/assets/fonts/web` made by `scripts/build-web-fonts.py`
+- **Source project:** https://github.com/google/fonts (`ofl/allura`, `ofl/labelleaurore`, `ofl/caveat`)
+- **Used by:** `src/lib/services/pdf-fonts.ts` (typed signatures), `src/app/fonts.ts` (the typed-signature preview)
+- **License:** SIL Open Font License 1.1
+- **Full license texts:** `src/assets/fonts/LICENSE-Allura-OFL.txt`, `src/assets/fonts/LICENSE-LaBelleAurore-OFL.txt`, `src/assets/fonts/LICENSE-Caveat-OFL.txt`
+
 ### 2. Noto Sans fonts
 
 - **Bundled paths:** `src/assets/fonts/NotoSans-Regular.ttf`, `src/assets/fonts/NotoSans-Bold.ttf`, with a web copy cut from the Regular in `src/assets/fonts/web/NotoSans-Regular-rest.woff2` (subset and converted to WOFF2 by `scripts/build-web-fonts.py`)

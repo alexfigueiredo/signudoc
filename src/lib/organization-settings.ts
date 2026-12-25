@@ -36,7 +36,7 @@ export class OrganizationSettingsError extends Error {
   readonly fieldErrors: Partial<Record<OrganizationSettingsField, string>>;
 
   constructor(fieldErrors: Partial<Record<OrganizationSettingsField, string>>) {
-    super("Check the highlighted fields.");
+    super("Confira os campos destacados.");
     this.name = "OrganizationSettingsError";
     this.fieldErrors = fieldErrors;
   }
@@ -177,17 +177,18 @@ const organizationSettingsSchema = z.object({
 });
 
 const FIELD_MESSAGES: Record<OrganizationSettingsField, string> = {
-  allowedEmailDomains: "Enter one or more domains, such as yourcompany.com",
-  brandColor: "Enter a color as six letters and digits, such as #1a73e8",
-  consentAtFinish: "Choose when signers agree",
-  consentDisclosure: "Enter the words signers should read, or leave this empty",
-  organizationName: "Enter the name of your organization",
-  privacyUrl: "Enter a full web address starting with https://",
-  retentionDays: "Enter a number of days, 30 or more, or leave this empty",
-  senderAddress: "Enter a valid email address, or leave this empty",
-  signupMode: "Choose who can create an account",
-  supportAddress: "Enter an email address people can write to for help",
-  termsUrl: "Enter a full web address starting with https://",
+  allowedEmailDomains: "Informe um ou mais domínios, como suaempresa.com.br",
+  brandColor: "Informe uma cor com seis letras e números, como #1a73e8",
+  consentAtFinish: "Escolha quando os signatários concordam",
+  consentDisclosure:
+    "Escreva o texto que os signatários devem ler ou deixe em branco",
+  organizationName: "Informe o nome da sua organização",
+  privacyUrl: "Informe um endereço completo começando com https://",
+  retentionDays: "Informe um número de dias, 30 ou mais, ou deixe em branco",
+  senderAddress: "Informe um e-mail válido ou deixe em branco",
+  signupMode: "Escolha quem pode criar conta",
+  supportAddress: "Informe um e-mail para as pessoas pedirem ajuda",
+  termsUrl: "Informe um endereço completo começando com https://",
 };
 
 /**
@@ -226,7 +227,7 @@ function withoutLockedFields(
 }
 
 export const CONSENT_DISCLOSURE_NOTICE_REQUIRED =
-  'Read the notice about changing what signers agree to, and press "I agree", before saving your own words.';
+  'Antes de salvar seu próprio texto, leia o aviso sobre mudar o que os signatários aceitam e clique em "Concordo".';
 
 /**
  * Whether a save puts the administrator's own words in place of what
@@ -287,7 +288,7 @@ export async function updateOrganizationSettings(
   );
 
   if (invalid.length > 0) {
-    fieldErrors.allowedEmailDomains = `Not a domain: ${invalid.slice(0, 3).join(", ")}`;
+    fieldErrors.allowedEmailDomains = `Não é um domínio: ${invalid.slice(0, 3).join(", ")}`;
   } else if (domainRule && domains.length === 0) {
     fieldErrors.allowedEmailDomains = FIELD_MESSAGES.allowedEmailDomains;
   }
@@ -313,7 +314,7 @@ export async function updateOrganizationSettings(
   // Part 11 records are never deleted on a timer.
   if (current.part11Mode && input.retentionDays !== null) {
     fieldErrors.retentionDays =
-      "Part 11 mode is on, so finished envelopes are kept until you delete them. Leave this empty.";
+      "Com o modo Part 11 ativo, os documentos concluídos ficam guardados até você excluí-los. Deixe em branco.";
   }
 
   if (Object.keys(fieldErrors).length > 0) {

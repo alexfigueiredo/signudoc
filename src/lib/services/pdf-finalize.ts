@@ -9,13 +9,18 @@ import {
 } from "../schemas/envelope.ts";
 import type { FieldRecord } from "../schemas/field.ts";
 import type { SignerRecord } from "../schemas/signer.ts";
+import type { SignatureFont } from "../signature-fonts.ts";
 import { buildSignatureManifestation } from "../signature-meanings.ts";
 import { hasSharedSigningStep, signingStepOf } from "../signing-steps.ts";
 import { describeSignerCorrectedEvent } from "./audit.ts";
 import { isCapturedMessageId } from "./captured-email.ts";
 import { canonicalJson } from "../utils/canonical-json.ts";
 import { normalizedRectToPdfRect } from "../utils/pdf-coords.ts";
-import { embedTextFaces, type TextFace } from "./pdf-fonts.ts";
+import {
+  embedTextFaces,
+  type PdfTextFaces,
+  type TextFace,
+} from "./pdf-fonts.ts";
 import {
   drawOnDisplayedPage,
   fieldOnDisplayedPage,
@@ -164,6 +169,12 @@ function redactAuditEventForRecipients(
   });
 }
 
+const ACTOR_LABELS: Record<AuditEventRecord["actorType"], string> = {
+  sender: "remetente",
+  signer: "signatário",
+  system: "sistema",
+};
+
 /**
  * Who did what an audit row records. An event's `signerName` and
  * `signerEmail` metadata name the signer it concerns, which is the actor
@@ -173,14 +184,14 @@ function redactAuditEventForRecipients(
  */
 export function describeAuditActor(event: AuditEventRecord): string {
   if (event.actorType !== "signer") {
-    return event.actorEmail ?? event.actorType;
+    return event.actorEmail ?? ACTOR_LABELS[event.actorType];
   }
 
   const actor =
     event.actorEmail ??
     (typeof event.metadata?.signerEmail === "string"
       ? event.metadata.signerEmail
-      : event.actorType);
+      : ACTOR_LABELS[event.actorType]);
   const signerName =
     typeof event.metadata?.signerName === "string"
       ? event.metadata.signerName
@@ -642,15 +653,15 @@ function stripCompletedAuditEvents(
 function getEnvelopeStatusLabel(status: EnvelopeRecord["status"]): string {
   switch (status) {
     case "completed":
-      return "Completed";
+      return "Concluído";
     case "declined":
-      return "Declined";
+      return "Recusado";
     case "voided":
-      return "Voided";
+      return "Cancelado";
     case "sent":
-      return "Sent";
+      return "Enviado";
     case "draft":
-      return "Draft";
+      return "Rascunho";
     default:
       return status;
   }
@@ -658,20 +669,20 @@ function getEnvelopeStatusLabel(status: EnvelopeRecord["status"]): string {
 
 function getCertificateTitle(envelope: EnvelopeRecord): string {
   return envelope.status === "completed"
-    ? "SignuDoc Certificate of Completion"
-    : "SignuDoc Audit Certificate";
+    ? "Certificado de conclusão do SignuDoc"
+    : "Certificado de auditoria do SignuDoc";
 }
 
 function getTerminalTimestampLabel(envelope: EnvelopeRecord): string {
   switch (envelope.status) {
     case "completed":
-      return "Completed at";
+      return "Concluído em";
     case "declined":
-      return "Declined at";
+      return "Recusado em";
     case "voided":
-      return "Voided at";
+      return "Cancelado em";
     default:
-      return "Recorded at";
+      return "Registrado em";
   }
 }
 
@@ -724,12 +735,40 @@ function buildCertificateAuditEvents(input: {
   ];
 }
 
+/**
+ * How much of a box's height each script may use as its font size, so that
+ * letters that reach below the line (j, g, p) stay inside the box.
+ */
+const signatureFontHeight: Record<SignatureFont, number> = {
+  allura: 0.75,
+  caveat: 0.9,
+  "la-belle-aurore": 0.6,
+};
+
+/** Which script fonts the typed signatures among these fields need. */
+export function signatureFacesFor(fields: readonly FieldRecord[]): {
+  signature: boolean;
+  signatureFonts: SignatureFont[];
+} {
+  const typed = fields.filter(
+    (field) =>
+      (field.type === "signature" || field.type === "initials") &&
+      field.inputMethod !== "drawn",
+  );
+
+  return {
+    signature: typed.some((field) => !field.signatureFont),
+    signatureFonts: typed.flatMap((field) => field.signatureFont ?? []),
+  };
+}
+
 export async function stampFieldValue(
   field: FieldRecord,
   page: PDFPage,
   fonts: {
     auditRegular: TextFace;
     signature: TextFace;
+    signatures?: PdfTextFaces["signatures"];
   },
   imageCache: Map<string, PDFImage>,
   pdfDocument: PDFDocument,
@@ -764,6 +803,7 @@ async function drawFieldValue(
   fonts: {
     auditRegular: TextFace;
     signature: TextFace;
+    signatures?: PdfTextFaces["signatures"];
   },
   imageCache: Map<string, PDFImage>,
   pdfDocument: PDFDocument,
@@ -804,23 +844,25 @@ async function drawFieldValue(
         return;
       }
 
+      const face =
+        (field.signatureFont && fonts.signatures?.[field.signatureFont]) ||
+        fonts.signature;
       const maxWidth = Math.max(12, rect.widthPt - padding * 2);
-      const maxHeight = Math.max(10, rect.heightPt - padding * 2);
+      const maxHeight =
+        Math.max(10, rect.heightPt - padding * 2) *
+        (field.signatureFont ? signatureFontHeight[field.signatureFont] : 1);
       const fontSize = fitTextSize(
-        fonts.signature,
+        face,
         signatureValue,
         maxWidth,
         maxHeight,
         Math.min(maxHeight, rect.heightPt * 0.9),
       );
 
-      const textWidth = fonts.signature.widthOfTextAtSize(
-        signatureValue,
-        fontSize,
-      );
+      const textWidth = face.widthOfTextAtSize(signatureValue, fontSize);
 
       // Centred, like a drawn signature and like the signing page shows it.
-      fonts.signature.drawText(page, signatureValue, {
+      face.drawText(page, signatureValue, {
         color: rgb(0.12, 0.12, 0.12),
         size: fontSize,
         x: rect.xPt + Math.max(padding, (rect.widthPt - textWidth) / 2),
@@ -1842,28 +1884,28 @@ function buildAuditLines(input: {
     },
   );
   pushParagraph(
-    `Envelope ID: ${input.envelope.id}`,
+    `ID do documento: ${input.envelope.id}`,
     input.fonts.regular,
     bodyFontSize,
   );
   pushParagraph(
-    `Document title: ${input.envelope.title}`,
+    `Título do documento: ${input.envelope.title}`,
     input.fonts.regular,
     bodyFontSize,
   );
   pushParagraph(
-    `Source PDF: ${input.envelope.sourcePdfFilename}`,
+    `PDF de origem: ${input.envelope.sourcePdfFilename}`,
     input.fonts.regular,
     bodyFontSize,
   );
   pushParagraph(
-    `Source document hash: ${input.envelope.sourcePdfHash}`,
+    `Hash do documento de origem: ${input.envelope.sourcePdfHash}`,
     input.fonts.regular,
     bodyFontSize,
   );
   if (input.signedPdfSha256) {
     pushParagraph(
-      `Signed document SHA-256: ${input.signedPdfSha256}`,
+      `SHA-256 do documento assinado: ${input.signedPdfSha256}`,
       input.fonts.regular,
       bodyFontSize,
     );
@@ -1871,14 +1913,14 @@ function buildAuditLines(input: {
 
   if (input.auditFingerprint) {
     pushParagraph(
-      `Audit trail fingerprint (SHA-256): ${input.auditFingerprint}`,
+      `Impressão digital da trilha de auditoria (SHA-256): ${input.auditFingerprint}`,
       input.fonts.regular,
       bodyFontSize,
     );
   }
 
   pushParagraph(
-    `Status: ${getEnvelopeStatusLabel(input.envelope.status)}`,
+    `Situação: ${getEnvelopeStatusLabel(input.envelope.status)}`,
     input.fonts.regular,
     bodyFontSize,
   );
@@ -1896,7 +1938,7 @@ function buildAuditLines(input: {
   );
 
   pushParagraph(
-    approvers.length > 0 ? "Signers and approvers" : "Signers",
+    approvers.length > 0 ? "Signatários e aprovadores" : "Signatários",
     input.fonts.bold,
     sectionFontSize,
     {
@@ -1906,7 +1948,7 @@ function buildAuditLines(input: {
 
   if (approvers.length > 0) {
     pushParagraph(
-      "Approvers reviewed the document and approved or rejected it. They placed no signature and nothing of theirs is stamped on the document.",
+      "Os aprovadores analisaram o documento e o aprovaram ou rejeitaram. Eles não assinaram, e nada deles foi inserido no documento.",
       input.fonts.regular,
       bodyFontSize,
     );
@@ -1918,7 +1960,7 @@ function buildAuditLines(input: {
   // below says so.
   if (hasSharedSigningStep(input.signers)) {
     pushParagraph(
-      "Signers with the same number were asked to sign at the same time. Each number started once everyone with the number before it had signed.",
+      "Signatários com o mesmo número receberam o pedido de assinatura ao mesmo tempo. Cada número começou depois que todos os do número anterior assinaram.",
       input.fonts.regular,
       bodyFontSize,
     );
@@ -1927,7 +1969,7 @@ function buildAuditLines(input: {
   for (const signer of input.signers) {
     const actionLabel = getSignerCertificateActionLabel(input.envelope, signer);
     const step = signingStepOf(signer);
-    const roleLabel = signer.role === "approver" ? " | Approver" : "";
+    const roleLabel = signer.role === "approver" ? " | Aprovador" : "";
     const signerLabel = input.redactForRecipients
       ? `${step}. ${signer.name}${roleLabel} | ${actionLabel}`
       : `${step}. ${signer.name} <${signer.email}>${roleLabel} | ${actionLabel}`;
@@ -1949,7 +1991,7 @@ function buildAuditLines(input: {
   );
 
   if (decided.length > 0) {
-    pushParagraph("Approvals", input.fonts.bold, sectionFontSize, {
+    pushParagraph("Aprovações", input.fonts.bold, sectionFontSize, {
       gapAfter: 4,
       gapBefore: 10,
     });
@@ -1961,8 +2003,8 @@ function buildAuditLines(input: {
 
       pushParagraph(
         approver.status === "signed"
-          ? `Approved by ${who} at ${formatAuditTimestamp(approver.signedAt)}`
-          : `Rejected by ${who} at ${formatAuditTimestamp(approver.declinedAt)}${
+          ? `Aprovado por ${who} em ${formatAuditTimestamp(approver.signedAt)}`
+          : `Rejeitado por ${who} em ${formatAuditTimestamp(approver.declinedAt)}${
               approver.declineReason ? `: ${approver.declineReason}` : ""
             }`,
         input.fonts.regular,
@@ -1972,12 +2014,12 @@ function buildAuditLines(input: {
   }
 
   if (input.copyRecipients && input.copyRecipients.length > 0) {
-    pushParagraph("Copy recipients", input.fonts.bold, sectionFontSize, {
+    pushParagraph("Destinatários de cópia", input.fonts.bold, sectionFontSize, {
       gapAfter: 4,
       gapBefore: 10,
     });
     pushParagraph(
-      "Sent a copy of the finished document. They did not sign it.",
+      "Receberam uma cópia do documento finalizado. Não o assinaram.",
       input.fonts.regular,
       bodyFontSize,
     );
@@ -1993,15 +2035,14 @@ function buildAuditLines(input: {
     }
   }
 
-  pushParagraph("Audit events", input.fonts.bold, sectionFontSize, {
+  pushParagraph("Eventos de auditoria", input.fonts.bold, sectionFontSize, {
     gapAfter: 4,
     gapBefore: 10,
   });
 
   for (const event of auditEvents) {
     const actorLabel = describeAuditActor(event);
-    const eventLabel =
-      event.event === "signer_corrected" ? "Signer corrected" : event.event;
+    const eventLabel = EVENT_LABELS[event.event];
 
     pushParagraph(
       `${formatAuditTimestamp(event.createdAt)} | ${eventLabel} | ${actorLabel}`,
@@ -2014,12 +2055,17 @@ function buildAuditLines(input: {
     }
   }
 
-  pushParagraph("How to check this record", input.fonts.bold, sectionFontSize, {
-    gapAfter: 4,
-    gapBefore: 10,
-  });
   pushParagraph(
-    "The signed document and this certificate are each sealed with a digital signature. A PDF reader shows the seal as valid only if the file has not changed since it was sealed. The SHA-256 values above can also be checked on this site's Verify page.",
+    "Como conferir este registro",
+    input.fonts.bold,
+    sectionFontSize,
+    {
+      gapAfter: 4,
+      gapBefore: 10,
+    },
+  );
+  pushParagraph(
+    "O documento assinado e este certificado são selados, cada um, com uma assinatura digital. Um leitor de PDF só mostra o selo como válido se o arquivo não tiver mudado depois de selado. Os valores SHA-256 acima também podem ser conferidos na página de verificação deste site.",
     input.fonts.regular,
     bodyFontSize,
   );
@@ -2027,10 +2073,55 @@ function buildAuditLines(input: {
   return lines;
 }
 
+/** What each recorded event is called on the certificate. */
+const EVENT_LABELS: Record<AuditEventRecord["event"], string> = {
+  approved: "Aprovado",
+  completed: "Concluído",
+  consented: "Termo aceito",
+  copied: "Copiado de outro documento",
+  created: "Criado",
+  deadline_changed: "Prazo alterado",
+  declined: "Recusado",
+  email_sent: "E-mail enviado",
+  expired: "Expirado",
+  reauthentication_failed: "Senha incorreta ao assinar",
+  rejected: "Rejeitado",
+  reminded_auto: "Lembrete automático",
+  reminded_manual: "Lembrete manual",
+  sent: "Enviado",
+  signed: "Assinado",
+  signer_corrected: "Signatário corrigido",
+  verification_failed: "Falha na verificação de identidade",
+  verified: "Identidade verificada",
+  viewed: "Visualizado",
+  voided: "Cancelado",
+};
+
 const AUTHENTICATION_LABELS: Record<string, string> = {
-  access_code: "access code from the sender",
-  account: "own account, with email address and password to open it",
-  email_code: "one-time code sent by email",
+  access_code: "código de acesso fornecido pelo remetente",
+  account: "conta própria (e-mail e senha para abrir o documento)",
+  email_code: "código de uso único enviado por e-mail",
+};
+
+const SIGNATURE_METHOD_LABELS: Record<string, string> = {
+  drawn: "desenhada",
+  typed: "digitada",
+};
+
+/** The emails recorded on an envelope's audit trail, by template. */
+const EMAIL_LABELS: Record<string, string> = {
+  automatic_reminder: "lembrete automático",
+  completion_notification: "aviso de conclusão",
+  decline_notification: "aviso de recusa",
+  deletion_notice: "aviso de exclusão",
+  download_links: "links para baixar",
+  expiry_notice: "aviso de prazo expirado",
+  manual_nudge: "lembrete manual",
+  retention_notice: "aviso de retenção",
+  signing_code: "código de uso único",
+  signing_invitation: "convite para assinar",
+  signing_lock_alert: "alerta de bloqueio de assinatura",
+  void_notification: "aviso de cancelamento",
 };
 
 function readStringArray(value: unknown): string[] {
@@ -2056,9 +2147,9 @@ function describeProviderSignatureEvidence(
   const signature = value as Record<string, unknown>;
   const level =
     signature.level === "qualified"
-      ? "a qualified electronic signature"
+      ? "uma assinatura eletrônica qualificada"
       : signature.level === "advanced"
-        ? "an advanced electronic signature"
+        ? "uma assinatura eletrônica avançada"
         : null;
 
   if (!level) {
@@ -2067,36 +2158,36 @@ function describeProviderSignatureEvidence(
 
   const provider =
     typeof signature.provider === "string"
-      ? ` through ${signature.provider}`
+      ? ` por meio de ${signature.provider}`
       : "";
   const method =
     typeof signature.method === "string" ? ` (${signature.method})` : "";
   const details = [
-    `Signed with ${level}${provider}${method}; the signature is in the signed PDF`,
+    `Assinado com ${level}${provider}${method}; a assinatura está no PDF assinado`,
   ];
 
   if (!redacted && typeof signature.certificateSubject === "string") {
     const issuer =
       typeof signature.certificateIssuer === "string"
-        ? `, issued by ${signature.certificateIssuer}`
+        ? `, emitido por ${signature.certificateIssuer}`
         : "";
     const serial =
       typeof signature.certificateSerialNumber === "string"
-        ? `, serial ${signature.certificateSerialNumber}`
+        ? `, número de série ${signature.certificateSerialNumber}`
         : "";
     const validTo =
       typeof signature.certificateValidTo === "number"
-        ? `, valid to ${formatAuditTimestamp(signature.certificateValidTo)}`
+        ? `, válido até ${formatAuditTimestamp(signature.certificateValidTo)}`
         : "";
 
     details.push(
-      `Signing certificate: ${signature.certificateSubject}${issuer}${serial}${validTo}`,
+      `Certificado de assinatura: ${signature.certificateSubject}${issuer}${serial}${validTo}`,
     );
   }
 
   if (signature.timestamped === true) {
     details.push(
-      "The signature carries a timestamp from a time-stamping service",
+      "A assinatura traz um carimbo do tempo emitido por um serviço de carimbo do tempo",
     );
   }
 
@@ -2146,13 +2237,13 @@ function currentSignerIdentityStart(
  */
 function describeEmbeddedDelivery(embedded: Record<string, unknown>): string {
   const origin =
-    typeof embedded.origin === "string" ? embedded.origin : "another site";
+    typeof embedded.origin === "string" ? embedded.origin : "outro site";
   const key =
     typeof embedded.apiKeyName === "string"
-      ? ` through the API key "${embedded.apiKeyName}"`
+      ? ` pela chave de API "${embedded.apiKeyName}"`
       : "";
 
-  return `a signing link given to the app at ${origin}${key} (embedded signing; identifying the signer was left to that app)`;
+  return `um link de assinatura entregue ao aplicativo em ${origin}${key} (assinatura dentro do aplicativo; a identificação do signatário ficou a cargo dele)`;
 }
 
 /** What the record shows about how one signer was identified and agreed. */
@@ -2210,7 +2301,7 @@ function describeSignerEvidence(
   const checks = [
     embedded
       ? describeEmbeddedDelivery(embedded)
-      : "possession of the emailed signing link",
+      : "posse do link de assinatura enviado por e-mail",
     ...readStringArray((signed ?? ended)?.metadata?.authMethods).map(
       (method) => AUTHENTICATION_LABELS[method] ?? method,
     ),
@@ -2222,11 +2313,11 @@ function describeSignerEvidence(
       : null;
 
   if (part11) {
-    checks.push("email address and password given again to sign");
+    checks.push("e-mail e senha informados de novo para assinar");
   }
 
   if (signed || signer.status === "declined") {
-    details.push(`Identified by: ${checks.join(", ")}`);
+    details.push(`Identificação por: ${checks.join(", ")}`);
   }
 
   const manifestation = buildSignatureManifestation(signer);
@@ -2236,16 +2327,16 @@ function describeSignerEvidence(
 
     if (typeof part11.meaningStatement === "string") {
       details.push(
-        `Meaning confirmed by the signer: "${part11.meaningStatement}"`,
+        `Significado confirmado pelo signatário: "${part11.meaningStatement}"`,
       );
     }
   }
 
   if (consented) {
     details.push(
-      `Agreed to use electronic records and signatures at ${formatAuditTimestamp(consented.createdAt)}${
+      `Concordou em usar registros e assinaturas eletrônicos em ${formatAuditTimestamp(consented.createdAt)}${
         typeof consented.metadata?.disclosureVersion === "string"
-          ? ` (disclosure ${consented.metadata.disclosureVersion})`
+          ? ` (termo ${consented.metadata.disclosureVersion})`
           : ""
       }`,
     );
@@ -2254,14 +2345,16 @@ function describeSignerEvidence(
   const methods = readStringArray(signed?.metadata?.signatureMethods);
 
   if (methods.length > 0) {
-    details.push(`Signature adopted by: ${methods.join(", ")}`);
+    details.push(
+      `Forma da assinatura: ${methods.map((method) => SIGNATURE_METHOD_LABELS[method] ?? method).join(", ")}`,
+    );
   }
 
   details.push(...describeProviderSignatureEvidence(signed, redacted));
 
   if (!redacted && signed?.ipAddress) {
     details.push(
-      `${approver ? "Approved" : "Signed"} from IP ${signed.ipAddress}`,
+      `${approver ? "Aprovado" : "Assinado"} a partir do IP ${signed.ipAddress}`,
     );
   }
 
@@ -2276,7 +2369,7 @@ function describeEventEvidence(event: AuditEventRecord): string[] {
     details.push(
       [
         event.ipAddress ? `IP ${event.ipAddress}` : null,
-        event.userAgent ? `browser ${event.userAgent.slice(0, 160)}` : null,
+        event.userAgent ? `navegador ${event.userAgent.slice(0, 160)}` : null,
       ]
         .filter(Boolean)
         .join(" | "),
@@ -2290,7 +2383,7 @@ function describeEventEvidence(event: AuditEventRecord): string[] {
     const minutes = Math.abs(offset) % 60;
 
     details.push(
-      `signer's clock: UTC${sign}${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`,
+      `relógio do signatário: UTC${sign}${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`,
     );
   }
 
@@ -2304,13 +2397,15 @@ function describeEventEvidence(event: AuditEventRecord): string[] {
 
     details.push(
       [
-        kind ? `email ${kind.replaceAll("_", " ")}` : "email",
-        recipient ? `to ${recipient}` : null,
+        kind
+          ? `e-mail (${EMAIL_LABELS[kind] ?? kind.replaceAll("_", " ")})`
+          : "e-mail",
+        recipient ? `para ${recipient}` : null,
         messageId
           ? isCapturedMessageId(messageId)
             ? // The capture driver only wrote it to the local outbox.
-              `captured locally as ${messageId}, not sent`
-            : `accepted by the mail provider as ${messageId}`
+              `capturado localmente como ${messageId}, não enviado`
+            : `aceito pelo provedor de e-mail como ${messageId}`
           : null,
       ]
         .filter(Boolean)
@@ -2324,7 +2419,7 @@ function describeEventEvidence(event: AuditEventRecord): string[] {
 
   if (event.event === "verified" && typeof metadata.method === "string") {
     details.push(
-      `passed: ${AUTHENTICATION_LABELS[metadata.method] ?? metadata.method}`,
+      `verificação concluída: ${AUTHENTICATION_LABELS[metadata.method] ?? metadata.method}`,
     );
   }
 
@@ -2333,7 +2428,7 @@ function describeEventEvidence(event: AuditEventRecord): string[] {
     typeof metadata.method === "string"
   ) {
     details.push(
-      `wrong ${AUTHENTICATION_LABELS[metadata.method] ?? metadata.method}`,
+      `verificação incorreta: ${AUTHENTICATION_LABELS[metadata.method] ?? metadata.method}`,
     );
   }
 
@@ -2346,25 +2441,25 @@ function getSignerCertificateActionLabel(
 ): string {
   // An approver's turn done is an approval, and their decline a rejection.
   const approver = signer.role === "approver";
-  const awaiting = approver ? "Awaiting approval" : "Awaiting signature";
+  const awaiting = approver ? "Aguardando aprovação" : "Aguardando assinatura";
 
   switch (signer.status) {
     case "signed":
-      return `${approver ? "Approved" : "Signed"} at ${formatAuditTimestamp(signer.signedAt)}`;
+      return `${approver ? "Aprovado" : "Assinado"} em ${formatAuditTimestamp(signer.signedAt)}`;
     case "declined":
-      return `${approver ? "Rejected" : "Declined"} at ${formatAuditTimestamp(signer.declinedAt)}`;
+      return `${approver ? "Rejeitado" : "Recusado"} em ${formatAuditTimestamp(signer.declinedAt)}`;
     case "notified":
       if (envelope.status === "voided") {
-        return `${awaiting} when envelope was voided`;
+        return `${awaiting} quando o documento foi cancelado`;
       }
 
       if (envelope.status === "declined") {
-        return `${awaiting} when envelope was declined`;
+        return `${awaiting} quando o documento foi recusado`;
       }
 
       return awaiting;
     case "pending":
-      return "Not reached";
+      return "Não chegou a vez";
     default: {
       const exhaustiveStatus: never = signer.status;
       return exhaustiveStatus;
@@ -2550,7 +2645,7 @@ export async function renderEnvelopeCertificatePdf(
     signedPdfSha256: input.signedPdfSha256,
     signers: input.signers,
   });
-  pdfDocument.setTitle(`Audit certificate: ${input.envelope.title}`);
+  pdfDocument.setTitle(`Certificado de auditoria: ${input.envelope.title}`);
   pdfDocument.setProducer("SignuDoc");
 
   return seal(pdfDocument, "certificate");
@@ -2649,11 +2744,7 @@ export async function renderFinalizedEnvelopePdf(
     {
       bold: Boolean(input.includeAuditTrail),
       certificate: Boolean(input.includeAuditTrail),
-      signature: stampedFields.some(
-        (field) =>
-          (field.type === "signature" || field.type === "initials") &&
-          field.inputMethod !== "drawn",
-      ),
+      ...signatureFacesFor(stampedFields),
     },
   );
   const imageCache = new Map<string, PDFImage>();
@@ -2689,7 +2780,11 @@ export async function renderFinalizedEnvelopePdf(
     await stampFieldValue(
       field,
       page,
-      { auditRegular: faces.regular, signature: faces.signature },
+      {
+        auditRegular: faces.regular,
+        signature: faces.signature,
+        signatures: faces.signatures,
+      },
       imageCache,
       pdfDocument,
       storageService,

@@ -18,36 +18,38 @@ test("closing the signature dialog puts focus back on the field that opened it",
     const pdfPath = await writeSamplePdf(testInfo.outputPath("focus.pdf"));
 
     await page.goto("/envelopes/new");
-    await page.getByLabel("Envelope title").fill("Keyboard focus");
-    await page.getByLabel("Upload PDF").setInputFiles(pdfPath);
-    await page.getByRole("button", { name: "Next ->" }).click();
+    await page.getByLabel("Título do documento").fill("Keyboard focus");
+    await page.getByLabel("Enviar PDF").setInputFiles(pdfPath);
+    await page.getByRole("button", { name: "Avançar →" }).click();
     await expect(page).toHaveURL(/\/envelopes\/[^/]+\/signers$/);
 
-    await page.getByLabel("Signer 1 name").fill("Fern Focus");
-    await page.getByLabel("Signer 1 email").fill(SIGNER_EMAIL);
-    await page.getByRole("button", { name: "Next →" }).click();
+    await page.getByLabel("Nome do signatário 1").fill("Fern Focus");
+    await page.getByLabel("E-mail do signatário 1").fill(SIGNER_EMAIL);
+    await page.getByRole("button", { name: "Avançar →" }).click();
     await expect(page).toHaveURL(/\/prepare$/);
 
-    const placementTarget = page.getByLabel("Place Signature on page 1");
+    const placementTarget = page.getByLabel(
+      "Posicionar o campo Assinatura na página 1",
+    );
 
-    await page.getByRole("button", { exact: true, name: "Signature" }).click();
+    await page.getByRole("button", { exact: true, name: "Assinatura" }).click();
 
     const box = await placementTarget.boundingBox();
 
     await placementTarget.click({
       position: { x: box!.width * 0.3, y: box!.height * 0.6 },
     });
-    await expect(page.getByRole("status")).toHaveText("Saved");
-    await page.getByRole("button", { name: "Next →" }).click();
+    await expect(page.getByRole("status")).toHaveText("Salvo");
+    await page.getByRole("button", { name: "Avançar →" }).click();
     await expect(page).toHaveURL(/\/review$/);
-    await page.getByRole("button", { name: "Send envelope" }).click();
+    await page.getByRole("button", { name: "Enviar documento" }).click();
 
     const confirmation = page.getByRole("dialog", {
-      name: "Send this envelope?",
+      name: "Enviar este documento?",
     });
 
     await confirmation.getByRole("checkbox").check();
-    await confirmation.getByRole("button", { name: "Send now" }).click();
+    await confirmation.getByRole("button", { name: "Enviar agora" }).click();
     await expect(page).toHaveURL(/\/envelopes\/[^/]+$/);
   });
 
@@ -63,22 +65,24 @@ test("closing the signature dialog puts focus back on the field that opened it",
 
     await signerPage.goto(extractLink(invitation.text, "/sign/"));
 
-    const consent = signerPage.getByRole("dialog", { name: "Before you sign" });
+    const consent = signerPage.getByRole("dialog", {
+      name: "Antes de assinar",
+    });
 
     await consent
       .getByRole("checkbox", {
-        name: "I agree to use electronic records and signatures",
+        name: "Concordo em usar registros e assinaturas eletrônicos",
       })
       .check();
-    await consent.getByRole("button", { name: "Agree and continue" }).click();
+    await consent.getByRole("button", { name: "Aceitar e continuar" }).click();
     await expect(consent).toBeHidden();
 
     const field = signerPage.getByRole("button", {
       exact: true,
-      name: "Signature",
+      name: "Assinatura",
     });
     const dialog = signerPage.getByRole("dialog", {
-      name: "Add your signature",
+      name: "Adicione sua assinatura",
     });
 
     await field.focus();
@@ -99,7 +103,7 @@ test("closing the signature dialog puts focus back on the field that opened it",
 
     await field.focus();
     await signerPage.keyboard.press("Enter");
-    await dialog.getByRole("button", { name: "Apply signature" }).click();
+    await dialog.getByRole("button", { name: "Aplicar assinatura" }).click();
     await expect(dialog).toBeHidden();
     await expect(field).toBeFocused();
 

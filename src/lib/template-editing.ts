@@ -119,7 +119,7 @@ const templatePagesSchema = z
 
 /** The first role of a template that has just been uploaded. */
 function firstRole(): TemplateRole {
-  return { id: randomUUID(), kind: "signer", name: "Signer 1", step: 1 };
+  return { id: randomUUID(), kind: "signer", name: "Signatário 1", step: 1 };
 }
 
 async function readEditableTemplate(
@@ -204,7 +204,7 @@ async function readTemplatePages(
 }
 
 /**
- * Starts a template from an uploaded PDF, with one role ("Signer 1") and
+ * Starts a template from an uploaded PDF, with one role ("Signatário 1") and
  * no fields. It is listed at once, and says it is not ready to send until
  * every signer has a Signature field.
  */
@@ -301,7 +301,7 @@ export async function getTemplateEditorDataForUser(
  * template's roles or fields have been saved since it was opened.
  */
 export const TEMPLATE_CHANGED_MESSAGE =
-  "This template was changed somewhere else, so these signers were not saved. Reload the page to see the latest.";
+  "Este modelo foi alterado em outro lugar, então os signatários não foram salvos. Recarregue a página para ver a versão atual.";
 
 const replaceTemplateRolesSchema = z.object({
   /**
@@ -323,7 +323,7 @@ const replaceTemplateRolesSchema = z.object({
         step: z.number().int().positive().max(MAX_SIGNERS_CEILING).optional(),
       }),
     )
-    .min(1, "Add at least one signer.")
+    .min(1, "Adicione pelo menos um signatário.")
     .max(MAX_SIGNERS_CEILING),
 });
 
@@ -369,7 +369,7 @@ export async function replaceTemplateRoles(
     });
 
     if (!row) {
-      throw new TemplateError("Template not found.", 404);
+      throw new TemplateError("Modelo não encontrado.", 404);
     }
 
     // Under the row's lock, so of two saves made from the same page state,
@@ -391,7 +391,7 @@ export async function replaceTemplateRoles(
       )
     ) {
       throw new TemplateError(
-        "The signers of this template have changed. Reload the page and try again.",
+        "Os signatários deste modelo mudaram. Recarregue a página e tente novamente.",
         409,
       );
     }
@@ -463,7 +463,7 @@ export async function replaceTemplateFields(
     const fieldId = parsedField.id ?? randomUUID();
 
     if (usedFieldIds.has(fieldId)) {
-      throw new TemplateError("Each field must be unique.", 400);
+      throw new TemplateError("Cada campo precisa ser único.", 400);
     }
 
     usedFieldIds.add(fieldId);
@@ -478,7 +478,7 @@ export async function replaceTemplateFields(
     });
 
     if (!row) {
-      throw new TemplateError("Template not found.", 404);
+      throw new TemplateError("Modelo não encontrado.", 404);
     }
 
     // Under the row's lock, so of two saves made against the same list,
@@ -499,21 +499,21 @@ export async function replaceTemplateFields(
     for (const field of preparedFields) {
       if (field.page > row.pageCount) {
         throw new TemplateError(
-          "Each field must be placed on an existing page in this document.",
+          "Posicione cada campo em uma página existente deste documento.",
           400,
         );
       }
 
       if (!roleIds.has(field.signerId)) {
         throw new TemplateError(
-          "Each field must be assigned to a signer in this template.",
+          "Atribua cada campo a um signatário deste modelo.",
           400,
         );
       }
 
       if (approverIds.has(field.signerId)) {
         throw new TemplateError(
-          "Approvers approve or reject the document and have no fields. Give the field to a signer.",
+          "Aprovadores só aprovam ou rejeitam e não têm campos. Atribua o campo a um signatário.",
           400,
         );
       }
@@ -554,7 +554,7 @@ export async function getTemplateDocumentForUser(
   const row = await readEditableTemplate(userId, templateId, database);
 
   if (!row) {
-    throw new TemplateError("Template not found.", 404);
+    throw new TemplateError("Modelo não encontrado.", 404);
   }
 
   try {

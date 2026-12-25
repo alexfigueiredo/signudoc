@@ -72,16 +72,24 @@ import {
   NUMBER_ENTRY_MESSAGE,
   selectionBounds,
 } from "@/lib/field-choices";
-import { typedSignatureFontFamily } from "@/app/fonts";
+import { typedSignatureFontFamilies } from "@/app/fonts";
 import { getInitials } from "@/lib/initials";
 import {
   SignatureImageError,
   signatureImageFromFile,
 } from "@/lib/signature-image";
+import {
+  signatureFontLabels,
+  signatureFonts,
+  type SignatureFont,
+} from "@/lib/signature-fonts";
 import { truncateToWholeCharacters } from "@/lib/text-truncate";
 import { postToEmbedParent } from "./embed-parent-message";
 
-const typedSignatureFont = typedSignatureFontFamily;
+/** The font family a typed signature is shown in, as the PDF will draw it. */
+function typedSignatureFamily(font: SignatureFont | null | undefined): string {
+  return typedSignatureFontFamilies[font ?? "great-vibes"];
+}
 
 type SignatureEntry = {
   imageDataUrl?: string | null;
@@ -89,6 +97,8 @@ type SignatureEntry = {
   imageSource?: "drawn" | "saved" | "uploaded";
   inputMethod: "drawn" | "typed";
   remember?: boolean;
+  /** The script of a typed one. */
+  signatureFont?: SignatureFont;
   value: string;
 };
 
@@ -111,20 +121,20 @@ type PositionedSigningField = {
 };
 
 const defaultSubmitErrorMessage =
-  "We couldn't finish signing right now. Reload the page or request a fresh signing link from the sender.";
+  "Não foi possível concluir a assinatura agora. Recarregue a página ou peça um novo link ao remetente.";
 const defaultDeclineErrorMessage =
-  "We couldn't record your decline right now. Reload the page or request a fresh signing link from the sender.";
+  "Não foi possível registrar sua recusa agora. Recarregue a página ou peça um novo link ao remetente.";
 /** What a signer sees once their decline is recorded. */
 export const declinedConfirmation = {
   description:
-    "Your decline has been recorded. No further action is needed, and this link no longer opens the document.",
-  title: "You declined to sign",
+    "Sua recusa foi registrada. Não é preciso fazer mais nada, e este link não abre mais o documento.",
+  title: "Você recusou assinar",
 };
 /** What an approver sees once their rejection is recorded. */
 export const rejectedConfirmation = {
   description:
-    "Your rejection has been recorded and the sender has been told. No further action is needed, and this link no longer opens the document.",
-  title: "You rejected this document",
+    "Sua rejeição foi registrada e o remetente foi avisado. Não é preciso fazer mais nada, e este link não abre mais o documento.",
+  title: "Você rejeitou este documento",
 };
 const compactFieldHeightThreshold = 0.045;
 const compactFieldWidthThreshold = 0.12;
@@ -160,25 +170,25 @@ function getCanvasFieldLabel(
 
   switch (field.type) {
     case "signature":
-      return "Sign";
+      return "Assinar";
     case "initials":
-      return "Initial";
+      return "Rubrica";
     case "date":
-      return "Date";
+      return "Data";
     case "name":
-      return "Name";
+      return "Nome";
     case "text":
-      return "Text";
+      return "Texto";
     case "checkbox":
-      return "Checkbox";
+      return "Caixa";
     case "number":
-      return "Number";
+      return "Número";
     case "dropdown":
-      return "Choose";
+      return "Escolher";
     case "radio":
-      return "Option";
+      return "Opção";
     default:
-      return "Field";
+      return "Campo";
   }
 }
 
@@ -201,25 +211,25 @@ function getFieldLabel(
 
   switch (field.type) {
     case "signature":
-      return "Sign here";
+      return "Assine aqui";
     case "initials":
-      return "Initial here";
+      return "Rubrique aqui";
     case "date":
-      return "Date";
+      return "Data";
     case "name":
-      return "Name";
+      return "Nome";
     case "text":
-      return "Enter text";
+      return "Digite o texto";
     case "checkbox":
-      return "Checkbox";
+      return "Caixa de seleção";
     case "number":
-      return "Enter a number";
+      return "Digite um número";
     case "dropdown":
-      return "Choose one";
+      return "Escolha uma opção";
     case "radio":
-      return "Option";
+      return "Opção";
     default:
-      return "Field";
+      return "Campo";
   }
 }
 
@@ -308,7 +318,7 @@ function withoutKey(record: Record<string, number>, key: string) {
 }
 
 function describeTooLongAnswer(maxCharacters: number) {
-  return `This answer is too long to fit in its box on the document. Shorten it to ${maxCharacters} characters or fewer.`;
+  return `Esta resposta não cabe no campo do documento. Reduza para no máximo ${maxCharacters} ${maxCharacters === 1 ? "caractere" : "caracteres"}.`;
 }
 
 /** A number field holding something that is not a number. */
@@ -330,25 +340,27 @@ function isTypedAnswerField(field: SigningCurrentField): boolean {
 function getSummaryLabel(field: SigningCurrentField) {
   switch (field.type) {
     case "signature":
-      return "Signature";
+      return "Assinatura";
     case "initials":
-      return "Initials";
+      return "Rubrica";
     case "date":
-      return "Date";
+      return "Data";
     case "name":
-      return "Name";
+      return "Nome";
     case "text":
-      return "Text input";
+      return "Texto";
     case "checkbox":
-      return isGroupedCheckbox(field) ? "Checkboxes" : "Checkbox";
+      return isGroupedCheckbox(field)
+        ? "Caixas de seleção"
+        : "Caixa de seleção";
     case "number":
-      return "Number";
+      return "Número";
     case "dropdown":
-      return "Dropdown";
+      return "Lista suspensa";
     case "radio":
-      return "Choice";
+      return "Opção única";
     default:
-      return "Field";
+      return "Campo";
   }
 }
 
@@ -392,7 +404,7 @@ function getCompletionValue(
   },
 ) {
   if (field.type === "signature" || field.type === "initials") {
-    return signatureValues[field.id]?.value ?? "Tap to sign";
+    return signatureValues[field.id]?.value ?? "Toque para assinar";
   }
 
   if (field.type === "name") {
@@ -400,17 +412,17 @@ function getCompletionValue(
   }
 
   if (field.type === "text") {
-    return textValues[field.id]?.trim() || "Enter text";
+    return textValues[field.id]?.trim() || "Digite o texto";
   }
 
   if (field.type === "number") {
     return hasInvalidNumber(field, textValues)
-      ? "Not a number"
-      : textValues[field.id]?.trim() || "Enter a number";
+      ? "Não é um número"
+      : textValues[field.id]?.trim() || "Digite um número";
   }
 
   if (field.type === "dropdown") {
-    return textValues[field.id]?.trim() || "Choose one";
+    return textValues[field.id]?.trim() || "Escolha uma opção";
   }
 
   if (isGroupedCheckbox(field)) {
@@ -419,17 +431,17 @@ function getCompletionValue(
     return `${describeSelectionRule(
       field.selectionRule ?? "at_least",
       field.selectionCount,
-    )} · ${String(ticked)} ticked`;
+    )} · ${String(ticked)} ${ticked === 1 ? "marcada" : "marcadas"}`;
   }
 
   if (field.type === "checkbox") {
     // Only required checkboxes are listed, so an unticked one is still to
     // do (issue #214).
     return checkboxValues[field.id]
-      ? "Checked"
+      ? "Marcada"
       : field.required
-        ? "Tick the box"
-        : "Optional";
+        ? "Marque a caixa"
+        : "Opcional";
   }
 
   if (field.type === "radio") {
@@ -437,7 +449,7 @@ function getCompletionValue(
       (button) => checkboxValues[button.id],
     );
 
-    return chosen ? getFieldLabel(chosen) : "Choose one";
+    return chosen ? getFieldLabel(chosen) : "Escolha uma opção";
   }
 
   return localDateLabels[field.dateFormat ?? "date"];
@@ -502,7 +514,7 @@ function isFieldComplete(
 
 function getVisibleFieldValue(field: SigningVisibleField) {
   if (field.type === "checkbox" || field.type === "radio") {
-    return field.checked ? "Checked" : "Unchecked";
+    return field.checked ? "Marcada" : "Desmarcada";
   }
 
   return field.value?.trim() || getFieldLabel(field);
@@ -535,6 +547,7 @@ function buildSigningSubmissionPayload(
       fields.push({
         fieldId: field.id,
         inputMethod: "typed",
+        signatureFont: entry.signatureFont,
         type: field.type,
         value: entry.value,
       });
@@ -592,13 +605,13 @@ function describeProviderProblem(
 ): string {
   switch (problem) {
     case "cancelled":
-      return `You did not finish signing at ${providerName}. Nothing was signed, so you can try again.`;
+      return `Você não concluiu a assinatura em ${providerName}. Nada foi assinado; você pode tentar de novo.`;
     case "expired":
-      return "Your earlier signing session ended before it finished. Nothing was signed, so you can try again.";
+      return "Sua sessão de assinatura anterior terminou antes do fim. Nada foi assinado; você pode tentar de novo.";
     case "name":
-      return `The certificate you signed with at ${providerName} is not in the name this document was sent to. Nothing was signed. If your name was entered wrong, ask the sender to correct it to the name on your certificate. They can change it on this document, and you will get a new signing link.`;
+      return `O certificado que você usou em ${providerName} não está no nome para o qual este documento foi enviado. Nada foi assinado. Se o seu nome foi digitado errado, peça ao remetente que o corrija para o nome do certificado. Isso pode ser feito neste mesmo documento, e você receberá um novo link de assinatura.`;
     default:
-      return `${providerName} could not complete your signature. Nothing was signed. Try again, or ask the sender for help.`;
+      return `${providerName} não conseguiu concluir sua assinatura. Nada foi assinado. Tente de novo ou peça ajuda ao remetente.`;
   }
 }
 
@@ -1083,7 +1096,7 @@ export function SigningLiveShell({
 
       if (!response.ok || typeof payload?.consentedAt !== "number") {
         setConsentError(
-          payload?.error ?? "Your agreement could not be saved right now.",
+          payload?.error ?? "Não foi possível salvar seu aceite agora.",
         );
         return false;
       }
@@ -1091,7 +1104,7 @@ export function SigningLiveShell({
       setConsentedAt(payload.consentedAt);
       return true;
     } catch {
-      setConsentError("Your agreement could not be saved right now.");
+      setConsentError("Não foi possível salvar seu aceite agora.");
       return false;
     } finally {
       setIsSavingConsent(false);
@@ -1200,7 +1213,7 @@ export function SigningLiveShell({
   const disclosureConsent = needsConsent ? (
     <>
       <div
-        aria-label="Electronic records and signatures disclosure"
+        aria-label="Informações sobre registros e assinaturas eletrônicos"
         className="well max-h-[45vh] space-y-4 overflow-y-auto px-4 py-4 text-sm leading-6 text-(--secondary) sm:px-5"
         role="region"
         tabIndex={0}
@@ -1224,7 +1237,7 @@ export function SigningLiveShell({
       </div>
       <label className="flex items-start gap-3 text-sm leading-6 text-(--fg)">
         <Checkbox
-          aria-label="I agree to use electronic records and signatures"
+          aria-label="Concordo em usar registros e assinaturas eletrônicos"
           checked={isConsentChecked}
           className="mt-1"
           disabled={isSavingConsent}
@@ -1251,18 +1264,18 @@ export function SigningLiveShell({
                 {record.envelopeTitle}
               </p>
               <p className="mt-0.5 truncate text-[0.8125rem] text-(--tertiary)">
-                From {record.senderName}
+                De {record.senderName}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-3">
             <a
               className="btn-quiet min-h-11 px-3 sm:px-4"
-              download="document.pdf"
+              download="documento.pdf"
               href={`${record.documentUrl}?download=1`}
             >
               <DownloadIcon aria-hidden="true" className="size-4" />
-              <span className="sr-only sm:not-sr-only">Download PDF</span>
+              <span className="sr-only sm:not-sr-only">Baixar PDF</span>
             </a>
             <ShellButton
               className="min-h-11 px-4"
@@ -1273,7 +1286,7 @@ export function SigningLiveShell({
               }}
               variant="secondary"
             >
-              {isApprover ? "Reject" : "Decline"}
+              {isApprover ? "Rejeitar" : "Recusar"}
             </ShellButton>
           </div>
         </div>
@@ -1282,9 +1295,9 @@ export function SigningLiveShell({
       <main className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col gap-5 px-4 pb-8 pt-1 sm:px-6">
         {isApprover ? (
           <div className="notice notice-accent" role="status">
-            {record.senderName} asks you to review &ldquo;{record.envelopeTitle}
-            &rdquo; and approve or reject it. You have nothing to fill in, and
-            nothing of yours is added to the document.
+            {record.senderName} pede que você analise &ldquo;
+            {record.envelopeTitle}&rdquo; e aprove ou rejeite. Você não precisa
+            preencher nada, e nada seu é adicionado ao documento.
           </div>
         ) : null}
         {signatureProblem && providerSignature ? (
@@ -1318,7 +1331,7 @@ export function SigningLiveShell({
 
                 <div className="flex items-center justify-center gap-3">
                   <button
-                    aria-label="Previous page"
+                    aria-label="Página anterior"
                     className="btn-quiet size-10 px-0"
                     disabled={activePage === 1}
                     onClick={() =>
@@ -1329,13 +1342,13 @@ export function SigningLiveShell({
                     <ChevronLeftIcon className="size-4" />
                   </button>
                   <div className="min-w-[7.5rem] text-center">
-                    <p className="sr-only">Document page</p>
+                    <p className="sr-only">Página do documento</p>
                     <p className="text-sm font-bold text-(--fg)">
-                      {`Page ${activePage} of ${record.pageCount}`}
+                      {`Página ${activePage} de ${record.pageCount}`}
                     </p>
                   </div>
                   <button
-                    aria-label="Next page"
+                    aria-label="Próxima página"
                     className="btn-quiet size-10 px-0"
                     disabled={activePage === record.pageCount}
                     onClick={() =>
@@ -1476,7 +1489,7 @@ export function SigningLiveShell({
           <aside className="min-w-0 space-y-4 xl:sticky xl:top-[5.25rem] xl:self-start">
             <section className="panel rounded-[1.25rem] p-5">
               <p className="section-eyebrow">
-                {isApprover ? "Approver" : "Current signer"}
+                {isApprover ? "Aprovador" : "Signatário atual"}
               </p>
               <div className="mt-3 flex items-center gap-3">
                 <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-(--accent-soft) text-[0.9375rem] font-bold text-(--accent-ink)">
@@ -1493,18 +1506,20 @@ export function SigningLiveShell({
               </div>
 
               <div className="well mt-5 p-4" hidden={isApprover}>
-                <p className="section-eyebrow">Ready to finish</p>
+                <p className="section-eyebrow">Pronto para concluir</p>
                 <p className="mt-1.5 text-[0.9375rem] font-bold text-(--fg)">
                   {remainingFields === 0
-                    ? "All required fields complete"
-                    : `${remainingFields} required field${remainingFields === 1 ? "" : "s"} remaining`}
+                    ? "Campos obrigatórios preenchidos"
+                    : remainingFields === 1
+                      ? "1 campo obrigatório pendente"
+                      : `${remainingFields} campos obrigatórios pendentes`}
                 </p>
                 {invalidNumberCount > 0 ? (
                   <p
                     className="mt-1.5 text-[0.8125rem] font-semibold leading-5 text-(--danger)"
                     role="alert"
                   >
-                    A number field marked in red does not hold a number.{" "}
+                    Um campo numérico marcado em vermelho não contém um número.{" "}
                     {NUMBER_ENTRY_MESSAGE}
                   </p>
                 ) : null}
@@ -1513,7 +1528,7 @@ export function SigningLiveShell({
                     className="mt-1.5 text-[0.8125rem] font-semibold leading-5 text-(--danger)"
                     role="alert"
                   >
-                    Too many boxes are ticked in a checkbox group marked in red.{" "}
+                    Há caixas demais marcadas em um grupo destacado em vermelho.{" "}
                     {describeCheckboxGroupProblem(overfilledCheckboxGroup)}
                   </p>
                 ) : null}
@@ -1523,10 +1538,13 @@ export function SigningLiveShell({
                     key={field.id}
                     role="alert"
                   >
-                    A {field.type === "number" ? "number" : "text"} box on page{" "}
-                    {field.page} is full: shorten your answer to{" "}
-                    {tooLongAnswers[field.id]} characters or fewer so all of it
-                    fits on the document.
+                    Um campo de {field.type === "number" ? "número" : "texto"}{" "}
+                    na página {field.page} está cheio: reduza a resposta para no
+                    máximo {tooLongAnswers[field.id]}{" "}
+                    {tooLongAnswers[field.id] === 1
+                      ? "caractere"
+                      : "caracteres"}{" "}
+                    para que caiba no documento.
                   </p>
                 ))}
                 <div
@@ -1541,8 +1559,8 @@ export function SigningLiveShell({
                   />
                 </div>
                 <p className="mt-3 text-[0.8125rem] leading-5 text-(--secondary)">
-                  Previous signer values stay visible but locked. Only your
-                  assigned fields are interactive.
+                  Os valores de outros signatários ficam visíveis, mas
+                  bloqueados. Você só pode preencher os seus campos.
                 </p>
               </div>
 
@@ -1555,7 +1573,7 @@ export function SigningLiveShell({
                     setIsFinishDialogOpen(true);
                   }}
                 >
-                  {isApprover ? "Approve" : "Finish"}
+                  {isApprover ? "Aprovar" : "Concluir"}
                 </ShellButton>
               </div>
             </section>
@@ -1565,7 +1583,7 @@ export function SigningLiveShell({
               hidden={isApprover}
             >
               <div className="flex items-center justify-between gap-3">
-                <p className="section-eyebrow">Assigned fields</p>
+                <p className="section-eyebrow">Seus campos</p>
                 <span className="pill pill-neutral">
                   {actionSummaryFields.length}
                 </span>
@@ -1580,7 +1598,7 @@ export function SigningLiveShell({
                     )}
                     isInvalid={isInvalidEntry(field)}
                     key={field.id}
-                    label={`${getSummaryLabel(field)} · Page ${field.page}`}
+                    label={`${getSummaryLabel(field)} · Página ${field.page}`}
                     value={getCompletionValue(
                       field,
                       record.currentSignerFields,
@@ -1644,6 +1662,12 @@ export function SigningLiveShell({
                 : null,
             )
           }
+          preferredFont={
+            signatureValues[signatureModal.fieldId]?.signatureFont ??
+            reusableSignatureEntries.signature?.signatureFont ??
+            reusableSignatureEntries.initials?.signatureFont ??
+            signatureFonts[0]
+          }
           savedSignature={savedSignature}
           signatureMode={signatureModal.mode}
           canRememberSignature={canRememberSignature}
@@ -1655,10 +1679,12 @@ export function SigningLiveShell({
         <DialogFrame
           description={
             isApprover
-              ? `You are approving "${record.envelopeTitle}" from ${record.senderName}.`
-              : `You are signing "${record.envelopeTitle}" from ${record.senderName}.`
+              ? `Você está aprovando "${record.envelopeTitle}", enviado por ${record.senderName}.`
+              : `Você está assinando "${record.envelopeTitle}", enviado por ${record.senderName}.`
           }
-          title={isApprover ? "Approve this document?" : "Finish signing?"}
+          title={
+            isApprover ? "Aprovar este documento?" : "Concluir a assinatura?"
+          }
           onClose={() => {
             if (isSubmitting) {
               return;
@@ -1670,30 +1696,30 @@ export function SigningLiveShell({
         >
           {isApprover ? (
             <p className="text-sm leading-6 text-(--secondary)">
-              By clicking Approve, you confirm that you reviewed this document
-              and approve it. Your approval is recorded in its audit trail and
-              certificate. You place no signature on the document.
+              Ao clicar em Aprovar, você confirma que analisou e aprova este
+              documento. Sua aprovação fica registrada na trilha de auditoria e
+              no certificado. Você não coloca assinatura no documento.
             </p>
           ) : providerSignature ? (
             <div className="grid gap-3 text-sm leading-6 text-(--secondary)">
               <p>
-                This document asks for{" "}
+                Este documento exige{" "}
                 {providerSignature.level === "qualified"
-                  ? "a qualified electronic signature"
-                  : "an advanced electronic signature"}
-                , made with a certificate in your own name.
+                  ? "uma assinatura eletrônica qualificada"
+                  : "uma assinatura eletrônica avançada"}
+                , feita com um certificado em seu próprio nome.
               </p>
               <p>
-                Next, {providerSignature.providerName} asks you to confirm who
-                you are and to approve the signature. When it is done, you come
-                back here. By continuing, you confirm that your signature is
-                intended to be binding for this document.
+                Em seguida, {providerSignature.providerName} vai pedir que você
+                confirme sua identidade e aprove a assinatura. Depois, você
+                volta para cá. Ao continuar, você confirma que sua assinatura
+                tem a intenção de vincular você a este documento.
               </p>
             </div>
           ) : (
             <p className="text-sm leading-6 text-(--secondary)">
-              By clicking Finish, you confirm that your electronic signature is
-              intended to be binding for this document.
+              Ao clicar em Concluir, você confirma que sua assinatura eletrônica
+              tem a intenção de vincular você a este documento.
             </p>
           )}
           {needsConsentAtFinish ? disclosureConsent : null}
@@ -1701,7 +1727,7 @@ export function SigningLiveShell({
             <div className="grid gap-4">
               <div className="well rounded-xl px-3.5 py-3">
                 <p className="text-xs font-semibold text-(--tertiary)">
-                  Meaning of your signature
+                  Significado da sua assinatura
                 </p>
                 <p className="mt-0.5 text-sm font-semibold text-(--fg)">
                   {part11.meaningLabel}: {part11.meaningStatement}
@@ -1709,7 +1735,7 @@ export function SigningLiveShell({
               </div>
               <label className="flex items-start gap-3 text-sm leading-6 text-(--secondary)">
                 <Checkbox
-                  aria-label="I confirm the meaning of my signature"
+                  aria-label="Confirmo o significado da minha assinatura"
                   checked={isMeaningConfirmed}
                   className="mt-1"
                   disabled={isSubmitting}
@@ -1718,17 +1744,17 @@ export function SigningLiveShell({
                   }
                 />
                 <span>
-                  I confirm this meaning. My name, the date and time, and this
-                  meaning will be printed with my signature.
+                  Confirmo este significado. Meu nome, a data, a hora e este
+                  significado serão impressos junto da minha assinatura.
                 </span>
               </label>
               <p className="text-sm leading-6 text-(--secondary)">
-                Enter your account&apos;s email address and password to sign.
+                Para assinar, informe o e-mail e a senha da sua conta.
               </p>
               <FieldShell
                 autoComplete="username"
                 disabled={isSubmitting}
-                label="Email address"
+                label="E-mail"
                 name="reauth-email"
                 onChange={(event) => setReauthEmail(event.target.value)}
                 readOnly={false}
@@ -1738,7 +1764,7 @@ export function SigningLiveShell({
               <FieldShell
                 autoComplete="current-password"
                 disabled={isSubmitting}
-                label="Password"
+                label="Senha"
                 name="reauth-password"
                 onChange={(event) => setReauthPassword(event.target.value)}
                 readOnly={false}
@@ -1761,7 +1787,7 @@ export function SigningLiveShell({
               }}
               variant="secondary"
             >
-              Back
+              Voltar
             </ShellButton>
             <ShellButton
               disabled={
@@ -1772,15 +1798,15 @@ export function SigningLiveShell({
             >
               {isApprover
                 ? isSubmitting
-                  ? "Approving..."
-                  : "Approve"
+                  ? "Aprovando..."
+                  : "Aprovar"
                 : providerSignature
                   ? isSubmitting
-                    ? "Preparing..."
-                    : `Continue to ${providerSignature.providerName}`
+                    ? "Preparando..."
+                    : `Continuar para ${providerSignature.providerName}`
                   : isSubmitting
-                    ? "Finishing..."
-                    : "Finish signing"}
+                    ? "Concluindo..."
+                    : "Concluir assinatura"}
             </ShellButton>
           </div>
         </DialogFrame>
@@ -1788,9 +1814,9 @@ export function SigningLiveShell({
 
       {needsConsent && !consentAtFinish && !isDeclineDialogOpen ? (
         <DialogFrame
-          description={`${record.senderName} sent you "${record.envelopeTitle}" to ${isApprover ? "review and approve" : "sign"} electronically.`}
+          description={`${record.senderName} enviou "${record.envelopeTitle}" para você ${isApprover ? "analisar e aprovar" : "assinar"} eletronicamente.`}
           onClose={() => undefined}
-          title={isApprover ? "Before you approve" : "Before you sign"}
+          title={isApprover ? "Antes de aprovar" : "Antes de assinar"}
         >
           {disclosureConsent}
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -1802,14 +1828,14 @@ export function SigningLiveShell({
               }}
               variant="secondary"
             >
-              {isApprover ? "Reject" : "Decline"}
+              {isApprover ? "Rejeitar" : "Recusar"}
             </ShellButton>
             <ShellButton
               disabled={!isConsentChecked}
               loading={isSavingConsent}
               onClick={handleConsent}
             >
-              Agree and continue
+              Aceitar e continuar
             </ShellButton>
           </div>
         </DialogFrame>
@@ -1817,8 +1843,10 @@ export function SigningLiveShell({
 
       {isDeclineDialogOpen ? (
         <DialogFrame
-          description={`The sender (${record.senderName}) will be notified that you ${isApprover ? "rejected it" : "declined"}. This ends the envelope for everyone and cannot be undone.`}
-          title={isApprover ? "Reject this document?" : "Decline to sign?"}
+          description={`O remetente (${record.senderName}) será avisado de que você ${isApprover ? "rejeitou o documento" : "recusou assinar"}. Isso encerra o documento para todos e não pode ser desfeito.`}
+          title={
+            isApprover ? "Rejeitar este documento?" : "Recusar a assinatura?"
+          }
           onClose={() => {
             if (isDeclining) {
               return;
@@ -1830,7 +1858,7 @@ export function SigningLiveShell({
         >
           <label className="grid gap-1.5">
             <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-              Reason (optional)
+              Motivo (opcional)
             </span>
             <Textarea
               autoFocus
@@ -1839,7 +1867,7 @@ export function SigningLiveShell({
               maxLength={MAX_DECLINE_REASON_LENGTH}
               name="signing-decline-reason"
               onChange={(event) => setDeclineReason(event.target.value)}
-              placeholder="I'd like to discuss some terms first..."
+              placeholder="Quero conversar sobre alguns termos antes..."
               value={declineReason}
             />
           </label>
@@ -1857,7 +1885,7 @@ export function SigningLiveShell({
               }}
               variant="secondary"
             >
-              Cancel
+              Cancelar
             </ShellButton>
             <ShellButton
               loading={isDeclining}
@@ -1866,11 +1894,11 @@ export function SigningLiveShell({
             >
               {isApprover
                 ? isDeclining
-                  ? "Rejecting..."
-                  : "Reject"
+                  ? "Rejeitando..."
+                  : "Rejeitar"
                 : isDeclining
-                  ? "Declining..."
-                  : "Decline to sign"}
+                  ? "Recusando..."
+                  : "Recusar assinatura"}
             </ShellButton>
           </div>
         </DialogFrame>
@@ -1922,15 +1950,17 @@ function SigningToolbarStatus({
       <div className="min-w-0">
         <p className="text-[0.8125rem] font-bold leading-tight text-(--fg)">
           {remainingFields === 0
-            ? "Ready to finish"
-            : `${remainingFields} required remaining`}
+            ? "Pronto para concluir"
+            : remainingFields === 1
+              ? "1 obrigatório pendente"
+              : `${remainingFields} obrigatórios pendentes`}
         </p>
         <p className="text-xs leading-tight text-(--tertiary)">
           {pageHasNoFields
-            ? "No fields on this page"
+            ? "Sem campos nesta página"
             : hasLockedFields
-              ? "Locked values visible"
-              : "Current signer view"}
+              ? "Há valores bloqueados"
+              : "Visão do signatário atual"}
         </p>
       </div>
     </div>
@@ -1981,10 +2011,10 @@ function SignerFieldEditor({
   const dropdown = field.type === "dropdown";
   const placeholder = dropdown
     ? field.required
-      ? "Choose one"
-      : "No answer"
+      ? "Escolha uma opção"
+      : "Sem resposta"
     : field.type === "number"
-      ? "Number"
+      ? "Número"
       : label;
   const preview = (
     <FittedFieldText
@@ -2086,13 +2116,13 @@ function SignerFieldEditor({
       )}
       {open && (
         <DialogFrame
-          description={error ?? (field.required ? "Required" : "Optional")}
+          description={error ?? (field.required ? "Obrigatório" : "Opcional")}
           fallbackFocusId={id}
           onClose={() => setOpen(false)}
           title={label}
         >
           {editor}
-          <ShellButton onClick={() => setOpen(false)}>Done</ShellButton>
+          <ShellButton onClick={() => setOpen(false)}>Pronto</ShellButton>
         </DialogFrame>
       )}
     </div>
@@ -2148,7 +2178,7 @@ function CurrentSignerField({
           signatureEntry.imageDataUrl ? (
             <span className="relative block h-full w-full">
               <Image
-                alt={`${field.type === "initials" ? "Initials" : "Signature"} preview`}
+                alt={`Prévia da ${field.type === "initials" ? "rubrica" : "assinatura"}`}
                 className="object-contain p-1"
                 fill
                 src={signatureEntry.imageDataUrl}
@@ -2162,7 +2192,7 @@ function CurrentSignerField({
               style={{
                 fontFamily:
                   signatureEntry.inputMethod === "typed"
-                    ? typedSignatureFont
+                    ? typedSignatureFamily(signatureEntry.signatureFont)
                     : undefined,
               }}
               text={signatureEntry.value}
@@ -2352,7 +2382,7 @@ function VisibleFieldStamp({ field }: { field: SigningVisibleField }) {
         style={frame}
       >
         <Image
-          alt={`${field.signerName} completed ${field.type}`}
+          alt={`${field.type === "initials" ? "Rubrica" : "Assinatura"} de ${field.signerName}`}
           className="object-contain"
           fill
           src={field.imageDataUrl}
@@ -2384,7 +2414,9 @@ function VisibleFieldStamp({ field }: { field: SigningVisibleField }) {
           }`}
           maxPixels={isTypedSignature ? 16 : 12}
           style={{
-            fontFamily: isTypedSignature ? typedSignatureFont : undefined,
+            fontFamily: isTypedSignature
+              ? typedSignatureFamily(field.signatureFont)
+              : undefined,
           }}
           text={visibleValue}
         />
@@ -2408,6 +2440,7 @@ function SignatureModal({
   onClearDrawnSignature,
   onClose,
   onModeChange,
+  preferredFont,
   savedSignature,
   signatureMode,
   canRememberSignature,
@@ -2420,6 +2453,7 @@ function SignatureModal({
   onClearDrawnSignature: () => void;
   onClose: () => void;
   onModeChange: (mode: SignatureMode) => void;
+  preferredFont: SignatureFont;
   savedSignature: string | null;
   signatureMode: SignatureMode;
   canRememberSignature: boolean;
@@ -2470,12 +2504,13 @@ function SignatureModal({
       ? truncateToWholeCharacters(getSignerInitials(signerName), 4)
       : signerName;
   });
+  const [signatureFont, setSignatureFont] = useState(preferredFont);
   const drawPreviewMessage =
     drawnSignatureVersion === 0
-      ? "Draw with mouse or finger"
-      : `Canvas cleared ${drawnSignatureVersion} time${drawnSignatureVersion === 1 ? "" : "s"}`;
+      ? "Desenhe com o mouse ou o dedo"
+      : `Área limpa ${drawnSignatureVersion} ${drawnSignatureVersion === 1 ? "vez" : "vezes"}`;
   const typedPlaceholder =
-    fieldType === "initials" ? "Type your initials" : "Type your signature";
+    fieldType === "initials" ? "Digite sua rubrica" : "Digite sua assinatura";
   const normalizedTypedSignatureValue = typedSignatureValue.trim();
   const canApply =
     !isConverting &&
@@ -2505,7 +2540,7 @@ function SignatureModal({
         setUploadError(
           error instanceof SignatureImageError
             ? error.message
-            : "We couldn't read this image. Choose another file.",
+            : "Não foi possível ler esta imagem. Escolha outro arquivo.",
         );
       }
     } finally {
@@ -2520,6 +2555,7 @@ function SignatureModal({
       onApply({
         imageDataUrl: null,
         inputMethod: "typed",
+        signatureFont,
         value: normalizedTypedSignatureValue,
       });
       return;
@@ -2534,7 +2570,8 @@ function SignatureModal({
       imageSource: signatureMode,
       inputMethod: "drawn",
       remember: canRemember && rememberSignature,
-      value: fieldType === "initials" ? "Drawn initials" : "Drawn signature",
+      value:
+        fieldType === "initials" ? "Rubrica desenhada" : "Assinatura desenhada",
     });
   }
 
@@ -2549,9 +2586,11 @@ function SignatureModal({
 
   return (
     <DialogFrame
-      description="By signing, you agree that this electronic signature is the legal equivalent of your manual signature."
+      description="Ao assinar, você concorda que esta assinatura eletrônica tem a mesma validade legal da sua assinatura manuscrita."
       title={
-        fieldType === "initials" ? "Add your initials" : "Add your signature"
+        fieldType === "initials"
+          ? "Adicione sua rubrica"
+          : "Adicione sua assinatura"
       }
       onClose={onClose}
     >
@@ -2575,7 +2614,7 @@ function SignatureModal({
                 }}
                 variant="ghost"
               >
-                Clear
+                Limpar
               </ShellButton>
             </div>
           </>
@@ -2592,13 +2631,13 @@ function SignatureModal({
               <div className="flex h-[220px] items-center justify-center rounded-xl border-2 border-dashed border-(--border-strong) bg-white p-4">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a data URL from this page */}
                 <img
-                  alt="Your saved signature"
+                  alt="Sua assinatura salva"
                   className="max-h-full max-w-full object-contain"
                   src={savedSignature}
                 />
               </div>
               <p className="text-xs text-(--tertiary)">
-                Kept from your last signature for this email address.
+                Guardada da sua última assinatura com este e-mail.
               </p>
             </>
           ) : undefined
@@ -2609,18 +2648,19 @@ function SignatureModal({
               {uploadedSignatureDataUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- a data URL made in this browser
                 <img
-                  alt="Uploaded signature"
+                  alt="Assinatura enviada"
                   className="max-h-full max-w-full object-contain"
                   src={uploadedSignatureDataUrl}
                 />
               ) : (
                 <p className="text-center text-sm text-(--tertiary)">
-                  A photo or scan of your signature, dark ink on light paper
+                  Foto ou digitalização da sua assinatura, tinta escura em papel
+                  claro
                 </p>
               )}
             </div>
             <label className="block">
-              <span className="sr-only">Choose a signature image</span>
+              <span className="sr-only">Escolha uma imagem de assinatura</span>
               <input
                 accept="image/png,image/jpeg,image/webp"
                 className="block w-full text-sm text-(--secondary) file:mr-3 file:rounded-lg file:border-0 file:bg-(--surface-strong) file:px-3 file:py-2 file:text-sm file:font-semibold"
@@ -2634,7 +2674,9 @@ function SignatureModal({
           <>
             <label className="grid gap-1.5">
               <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-                {fieldType === "initials" ? "Type initials" : "Type signature"}
+                {fieldType === "initials"
+                  ? "Digite a rubrica"
+                  : "Digite a assinatura"}
               </span>
               <input
                 autoFocus
@@ -2650,21 +2692,48 @@ function SignatureModal({
               />
             </label>
 
-            <div className="well px-6 py-8 text-center">
-              <p
-                className={`text-[40px] leading-none sm:text-[52px] ${
-                  normalizedTypedSignatureValue
-                    ? "text-(--fg)"
-                    : "text-(--placeholder)"
-                }`}
-                style={{ fontFamily: typedSignatureFont }}
-              >
-                {normalizedTypedSignatureValue || typedPlaceholder}
-              </p>
-              <p className="mt-4 text-xs font-medium text-(--tertiary)">
-                Rendered in signature style
-              </p>
-            </div>
+            <fieldset className="grid min-w-0 gap-2">
+              <legend className="mb-1.5 text-[0.8125rem] font-semibold text-(--secondary)">
+                {fieldType === "initials"
+                  ? "Escolha o estilo da rubrica"
+                  : "Escolha o estilo da assinatura"}
+              </legend>
+              {signatureFonts.map((font) => (
+                <label
+                  className="flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-(--border-strong) bg-white px-4 py-1.5 has-checked:border-(--accent) has-checked:bg-[rgb(var(--accent-rgb)/0.07)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--accent)"
+                  key={font}
+                >
+                  <input
+                    aria-label={signatureFontLabels[font]}
+                    checked={signatureFont === font}
+                    className="shrink-0 accent-(--accent)"
+                    name="signature-font"
+                    onChange={() => setSignatureFont(font)}
+                    type="radio"
+                    value={font}
+                  />
+                  <span className="flex h-[52px] min-w-0 flex-1 items-center overflow-hidden">
+                    <FittedFieldText
+                      aria-hidden
+                      className={`block whitespace-nowrap px-1 ${
+                        normalizedTypedSignatureValue
+                          ? "text-(--fg)"
+                          : "text-(--placeholder)"
+                      }`}
+                      maxPixels={32}
+                      style={{ fontFamily: typedSignatureFamily(font) }}
+                      text={normalizedTypedSignatureValue || typedPlaceholder}
+                    />
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="shrink-0 text-xs font-medium text-(--tertiary)"
+                  >
+                    {signatureFontLabels[font]}
+                  </span>
+                </label>
+              ))}
+            </fieldset>
           </>
         }
       />
@@ -2676,7 +2745,7 @@ function SignatureModal({
             onChange={(event) => setRememberSignature(event.target.checked)}
             type="checkbox"
           />
-          Save this signature to my account
+          Salvar esta assinatura na minha conta
         </label>
       ) : null}
 
@@ -2688,10 +2757,10 @@ function SignatureModal({
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <ShellButton onClick={onClose} variant="secondary">
-          Cancel
+          Cancelar
         </ShellButton>
         <ShellButton disabled={!canApply} onClick={handleApply}>
-          {fieldType === "initials" ? "Apply initials" : "Apply signature"}
+          {fieldType === "initials" ? "Aplicar rubrica" : "Aplicar assinatura"}
         </ShellButton>
       </div>
     </DialogFrame>
@@ -2867,7 +2936,7 @@ function SignatureDrawCanvas({
   return (
     <div className="relative overflow-hidden rounded-xl border-2 border-dashed border-(--border-strong) bg-white">
       <canvas
-        aria-label="Draw signature canvas"
+        aria-label="Área para desenhar a assinatura"
         className="h-[220px] w-full touch-none"
         onPointerCancel={handlePointerEnd}
         onPointerDown={handlePointerDown}
@@ -2973,7 +3042,7 @@ function FieldStatusRow({
               : "pill-accent"
         }`}
       >
-        {isInvalid ? "Fix this" : isComplete ? "Complete" : "Required"}
+        {isInvalid ? "Corrigir" : isComplete ? "Concluído" : "Obrigatório"}
       </span>
     </div>
   );

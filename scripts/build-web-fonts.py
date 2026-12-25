@@ -10,7 +10,9 @@ so the pages use WOFF2 copies cut to what each one adds:
   Vietnamese ones, so a name such as Łukasz or Việt stays in one face and
   keeps its joins and spacing), and the rest of the font (Cyrillic, Greek
   and symbols). A browser fetches only the part a name uses.
-- Noto Sans, only the letters Great Vibes lacks (Greek and the like).
+- Allura, La Belle Aurore and Caveat, the scripts a signer chooses from,
+  whole: each is small.
+- Noto Sans, only the letters one of the script fonts lacks.
 - Noto Sans Thai, only its Thai letters.
 
 It also writes src/app/fonts.ts, which loads the parts with next/font and
@@ -110,6 +112,51 @@ const greatVibesRest = localFont({{
   weight: "400",
 }});
 
+const allura = localFont({{
+  adjustFontFallback: false,
+  declarations: [
+    {{
+      prop: "unicode-range",
+      value:
+        "{allura}",
+    }},
+  ],
+  display: "swap",
+  preload: false,
+  src: "../assets/fonts/web/Allura-Regular.woff2",
+  weight: "400",
+}});
+
+const laBelleAurore = localFont({{
+  adjustFontFallback: false,
+  declarations: [
+    {{
+      prop: "unicode-range",
+      value:
+        "{laBelleAurore}",
+    }},
+  ],
+  display: "swap",
+  preload: false,
+  src: "../assets/fonts/web/LaBelleAurore-Regular.woff2",
+  weight: "400",
+}});
+
+const caveat = localFont({{
+  adjustFontFallback: false,
+  declarations: [
+    {{
+      prop: "unicode-range",
+      value:
+        "{caveat}",
+    }},
+  ],
+  display: "swap",
+  preload: false,
+  src: "../assets/fonts/web/Caveat-Regular.woff2",
+  weight: "400",
+}});
+
 const notoSansRest = localFont({{
   adjustFontFallback: false,
   declarations: [
@@ -125,14 +172,8 @@ const notoSansRest = localFont({{
   weight: "400",
 }});
 
-/**
- * The font of a typed signature: the same chain the PDF uses (Great Vibes,
- * then Noto Sans for letters it lacks, then Noto Sans Thai), with the script
- * fonts the page used before as the last resort.
- */
-export const typedSignatureFontFamily = [
-  greatVibesLatin.style.fontFamily,
-  greatVibesRest.style.fontFamily,
+/** What follows a script font, as in the PDF, then the browser's own. */
+const signatureFallback = [
   notoSansRest.style.fontFamily,
   notoSansThai.style.fontFamily,
   '"Snell Roundhand"',
@@ -140,6 +181,18 @@ export const typedSignatureFontFamily = [
   '"Segoe Script"',
   "cursive",
 ].join(", ");
+
+/**
+ * The font of a typed signature, by the script the signer chose: the same
+ * chain the PDF uses (the script, then Noto Sans for letters it lacks, then
+ * Noto Sans Thai). Great Vibes is for signatures from before the choice.
+ */
+export const typedSignatureFontFamilies = {{
+  allura: `${{allura.style.fontFamily}}, ${{signatureFallback}}`,
+  caveat: `${{caveat.style.fontFamily}}, ${{signatureFallback}}`,
+  "great-vibes": `${{greatVibesLatin.style.fontFamily}}, ${{greatVibesRest.style.fontFamily}}, ${{signatureFallback}}`,
+  "la-belle-aurore": `${{laBelleAurore.style.fontFamily}}, ${{signatureFallback}}`,
+}} as const;
 """
 
 
@@ -180,6 +233,9 @@ def main():
     great_vibes = cmap("GreatVibes-Regular.ttf")
     noto_sans = cmap("NotoSans-Regular.ttf")
     thai = cmap("NotoSansThai-Regular.ttf") & THAI
+    allura = cmap("Allura-Regular.ttf")
+    aurore = cmap("LaBelleAurore-Regular.ttf")
+    caveat = cmap("Caveat-Regular.ttf")
 
     ranges = {
         "greatVibesLatin": build(
@@ -192,10 +248,15 @@ def main():
             "GreatVibes-Regular-rest.woff2",
             great_vibes - LATIN,
         ),
+        "allura": build("Allura-Regular.ttf", "Allura-Regular.woff2", allura),
+        "laBelleAurore": build(
+            "LaBelleAurore-Regular.ttf", "LaBelleAurore-Regular.woff2", aurore
+        ),
+        "caveat": build("Caveat-Regular.ttf", "Caveat-Regular.woff2", caveat),
         "notoSansRest": build(
             "NotoSans-Regular.ttf",
             "NotoSans-Regular-rest.woff2",
-            noto_sans - great_vibes,
+            noto_sans - (great_vibes & allura & aurore & caveat),
         ),
         "notoSansThai": build(
             "NotoSansThai-Regular.ttf", "NotoSansThai-Regular-thai.woff2", thai

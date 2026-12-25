@@ -39,12 +39,12 @@ async function signUpAndLogIn(
   const page = await context.newPage();
 
   await page.goto("/signup");
-  await page.getByLabel("Full name").fill(input.name);
-  await page.getByLabel("Email").fill(input.email);
-  await page.getByLabel("Password").fill(E2E_PASSWORD);
-  await page.getByRole("button", { name: "Sign up" }).click();
+  await page.getByLabel("Nome completo").fill(input.name);
+  await page.getByLabel("E-mail").fill(input.email);
+  await page.getByLabel("Senha").fill(E2E_PASSWORD);
+  await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(
-    page.getByText("Check your email to verify your sender account."),
+    page.getByText("Confira seu e-mail para verificar sua conta de remetente."),
   ).toBeVisible();
 
   const verificationEmail = await waitForEmail({
@@ -56,9 +56,9 @@ async function signUpAndLogIn(
     extractLink(verificationEmail.text, "/api/auth/verify-email"),
   );
   await expect(page).toHaveURL(/\/login/);
-  await page.getByLabel("Email").fill(input.email);
-  await page.getByLabel("Password").fill(E2E_PASSWORD);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByLabel("E-mail").fill(input.email);
+  await page.getByLabel("Senha").fill(E2E_PASSWORD);
+  await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   return page;
@@ -70,15 +70,17 @@ async function saveAsTemplate(
   input: { name: string; shared: boolean },
 ) {
   await page.goto(`/envelopes/${envelopeId}`);
-  await page.getByRole("button", { name: "Save as template" }).click();
+  await page.getByRole("button", { name: "Salvar como modelo" }).click();
 
-  const dialog = page.getByRole("dialog", { name: "Save as a template" });
+  const dialog = page.getByRole("dialog", { name: "Salvar como modelo" });
 
-  await dialog.getByLabel("Template name").fill(input.name);
-  await dialog.getByRole("textbox", { name: /^Signer 1/ }).fill(ROLE_NAME);
+  await dialog.getByLabel("Nome do modelo").fill(input.name);
+  await dialog.getByRole("textbox", { name: /^Signatário 1/ }).fill(ROLE_NAME);
 
   // The sender is on a team, so the dialog offers sharing, unticked.
-  const share = dialog.getByRole("checkbox", { name: /^Share with my teams/ });
+  const share = dialog.getByRole("checkbox", {
+    name: /^Compartilhar com minhas equipes/,
+  });
 
   await expect(share).not.toBeChecked();
 
@@ -86,9 +88,9 @@ async function saveAsTemplate(
     await share.check();
   }
 
-  await dialog.getByRole("button", { name: "Save template" }).click();
+  await dialog.getByRole("button", { name: "Salvar modelo" }).click();
   await expect(
-    page.getByText(`Saved as the template “${input.name}”.`),
+    page.getByText(`Salvo como o modelo “${input.name}”.`),
   ).toBeVisible();
 }
 
@@ -145,14 +147,14 @@ test("a sender shares a template with their team, and only that one", async ({
   await test.step("the administrator puts both on one team", async () => {
     await signInAsAdministrator(adminPage);
     await adminPage.goto("/settings");
-    await adminPage.getByLabel("Team name").fill(teamName);
-    await adminPage.getByRole("button", { name: "Add team" }).click();
+    await adminPage.getByLabel("Nome da equipe").fill(teamName);
+    await adminPage.getByRole("button", { name: "Adicionar equipe" }).click();
 
     const memberEmail = adminPage.getByLabel(
-      `Email of someone to add to ${teamName}`,
+      `E-mail de quem adicionar a ${teamName}`,
     );
     const members = adminPage.getByRole("list", {
-      name: `Members of ${teamName}`,
+      name: `Membros de ${teamName}`,
     });
 
     for (const person of [author, teammate]) {
@@ -171,34 +173,36 @@ test("a sender shares a template with their team, and only that one", async ({
 
     await authorPage.goto("/envelopes/new");
     await authorPage
-      .getByLabel("Envelope title")
+      .getByLabel("Título do documento")
       .fill("Consulting agreement, Acme");
-    await authorPage.getByLabel("Upload PDF").setInputFiles(pdfPath);
-    await authorPage.getByRole("button", { name: "Next ->" }).click();
+    await authorPage.getByLabel("Enviar PDF").setInputFiles(pdfPath);
+    await authorPage.getByRole("button", { name: "Avançar →" }).click();
     await expect(authorPage).toHaveURL(/\/envelopes\/[^/]+\/signers$/);
     envelopeId =
       /\/envelopes\/([^/]+)\/signers$/.exec(authorPage.url())?.[1] ?? "";
     expect(envelopeId).not.toBe("");
 
-    await authorPage.getByLabel("Signer 1 name").fill("Casey Client");
+    await authorPage.getByLabel("Nome do signatário 1").fill("Casey Client");
     await authorPage
-      .getByLabel("Signer 1 email")
+      .getByLabel("E-mail do signatário 1")
       .fill(`casey.client+${runId}@example.com`);
-    await authorPage.getByRole("button", { name: "Next →" }).click();
+    await authorPage.getByRole("button", { name: "Avançar →" }).click();
     await expect(authorPage).toHaveURL(/\/prepare$/);
 
     // A signature field, so a draft made from the template can be sent.
     await authorPage
-      .getByRole("button", { exact: true, name: "Signature" })
+      .getByRole("button", { exact: true, name: "Assinatura" })
       .click();
 
-    const placementTarget = authorPage.getByLabel("Place Signature on page 1");
+    const placementTarget = authorPage.getByLabel(
+      "Posicionar o campo Assinatura na página 1",
+    );
     const box = await placementTarget.boundingBox();
 
     await placementTarget.click({
       position: { x: box!.width * 0.3, y: box!.height * 0.6 },
     });
-    await expect(authorPage.getByRole("status")).toHaveText("Saved");
+    await expect(authorPage.getByRole("status")).toHaveText("Salvo");
 
     await saveAsTemplate(authorPage, envelopeId, {
       name: SHARED_TEMPLATE,
@@ -214,29 +218,31 @@ test("a sender shares a template with their team, and only that one", async ({
     const shared = templateItem(authorPage, SHARED_TEMPLATE);
     const privateItem = templateItem(authorPage, PRIVATE_TEMPLATE);
 
-    await expect(shared.getByText("Shared with your teams")).toBeVisible();
-    await expect(privateItem.getByText("Shared with your teams")).toHaveCount(
-      0,
-    );
+    await expect(
+      shared.getByText("Compartilhado com suas equipes"),
+    ).toBeVisible();
+    await expect(
+      privateItem.getByText("Compartilhado com suas equipes"),
+    ).toHaveCount(0);
     // Their own, so they may delete either and change the sharing.
     await expect(
       shared.getByRole("button", {
-        name: `Stop sharing the template ${SHARED_TEMPLATE}`,
+        name: `Parar de compartilhar o modelo ${SHARED_TEMPLATE}`,
       }),
     ).toBeVisible();
     await expect(
       privateItem.getByRole("button", {
-        name: `Share the template ${PRIVATE_TEMPLATE} with your teams`,
+        name: `Compartilhar o modelo ${PRIVATE_TEMPLATE} com suas equipes`,
       }),
     ).toBeVisible();
     await expect(
       privateItem.getByRole("button", {
-        name: `Delete the template ${PRIVATE_TEMPLATE}`,
+        name: `Excluir o modelo ${PRIVATE_TEMPLATE}`,
       }),
     ).toBeVisible();
     // Nobody has shared one with them, so the page is not split.
     await expect(
-      authorPage.getByRole("heading", { name: "From my teams" }),
+      authorPage.getByRole("heading", { name: "Das minhas equipes" }),
     ).toHaveCount(0);
     await keepScreenshot(authorPage, testInfo, "templates-author");
   });
@@ -246,20 +252,20 @@ test("a sender shares a template with their team, and only that one", async ({
   await test.step("the teammate sees the shared one under From my teams and uses it", async () => {
     await teammatePage.goto("/templates");
     await expect(
-      teammatePage.getByRole("heading", { name: "My templates" }),
+      teammatePage.getByRole("heading", { name: "Meus modelos" }),
     ).toBeVisible();
     await expect(
-      teammatePage.getByText("You have not saved any templates yet."),
+      teammatePage.getByText("Você ainda não salvou nenhum modelo."),
     ).toBeVisible();
     await expect(
-      teammatePage.getByRole("heading", { name: "From my teams" }),
+      teammatePage.getByRole("heading", { name: "Das minhas equipes" }),
     ).toBeVisible();
 
     const shared = templateItem(teammatePage, SHARED_TEMPLATE);
 
     await expect(shared).toContainText(
       new RegExp(
-        `Saved .+ by ${escapeRegExp(author.name)} \\(${escapeRegExp(author.email)}\\)`,
+        `Salvo em .+ por ${escapeRegExp(author.name)} \\(${escapeRegExp(author.email)}\\)`,
       ),
     );
     await expect(shared.getByText(`1. ${ROLE_NAME}`)).toBeVisible();
@@ -267,13 +273,15 @@ test("a sender shares a template with their team, and only that one", async ({
       teammatePage.getByRole("heading", { name: PRIVATE_TEMPLATE }),
     ).toHaveCount(0);
     // Someone else's: no Delete, no sharing switch.
-    await expect(shared.getByRole("button", { name: /Delete/ })).toHaveCount(0);
+    await expect(shared.getByRole("button", { name: /Excluir/ })).toHaveCount(
+      0,
+    );
     await expect(
-      shared.getByRole("button", { name: /sharing|Share/ }),
+      shared.getByRole("button", { name: /[Cc]ompartilha/ }),
     ).toHaveCount(0);
     await keepScreenshot(teammatePage, testInfo, "templates-teammate");
 
-    const useLink = shared.getByRole("link", { name: "Use template" });
+    const useLink = shared.getByRole("link", { name: "Usar modelo" });
 
     sharedTemplateId =
       /\/templates\/([^/]+)\/use$/.exec(
@@ -298,13 +306,13 @@ test("a sender shares a template with their team, and only that one", async ({
     await useLink.click();
     await expect(teammatePage).toHaveURL(/\/templates\/[^/]+\/use$/);
     await teammatePage
-      .getByLabel("Envelope title")
+      .getByLabel("Título do documento")
       .fill("Consulting agreement, Globex");
-    await teammatePage.getByLabel(`${ROLE_NAME} name`).fill("Gale Globex");
+    await teammatePage.getByLabel(`Nome de ${ROLE_NAME}`).fill("Gale Globex");
     await teammatePage
-      .getByLabel(`${ROLE_NAME} email`)
+      .getByLabel(`E-mail de ${ROLE_NAME}`)
       .fill(`gale.globex+${runId}@example.com`);
-    await teammatePage.getByRole("button", { name: "Create draft" }).click();
+    await teammatePage.getByRole("button", { name: "Criar rascunho" }).click();
 
     // The draft is the teammate's own, with the author's field in place.
     await expect(teammatePage).toHaveURL(/\/envelopes\/[^/]+\/review$/);
@@ -315,7 +323,7 @@ test("a sender shares a template with their team, and only that one", async ({
       }),
     ).toBeVisible();
     await expect(teammatePage.getByText("Gale Globex")).toBeVisible();
-    await expect(teammatePage.getByText("(1 field)")).toBeVisible();
+    await expect(teammatePage.getByText("(1 campo)")).toBeVisible();
   });
 
   await test.step("the administrator sees the shared one but not the private one", async () => {
@@ -323,10 +331,10 @@ test("a sender shares a template with their team, and only that one", async ({
 
     const shared = templateItem(adminPage, SHARED_TEMPLATE);
 
-    await expect(shared).toContainText(`by ${author.name}`);
+    await expect(shared).toContainText(`por ${author.name}`);
     await expect(
       shared.getByRole("button", {
-        name: `Delete the template ${SHARED_TEMPLATE}`,
+        name: `Excluir o modelo ${SHARED_TEMPLATE}`,
       }),
     ).toBeVisible();
     await expect(
@@ -339,17 +347,17 @@ test("a sender shares a template with their team, and only that one", async ({
     await authorPage.goto("/templates");
     await templateItem(authorPage, SHARED_TEMPLATE)
       .getByRole("button", {
-        name: `Stop sharing the template ${SHARED_TEMPLATE}`,
+        name: `Parar de compartilhar o modelo ${SHARED_TEMPLATE}`,
       })
       .click();
     await expect(
       templateItem(authorPage, SHARED_TEMPLATE).getByRole("button", {
-        name: `Share the template ${SHARED_TEMPLATE} with your teams`,
+        name: `Compartilhar o modelo ${SHARED_TEMPLATE} com suas equipes`,
       }),
     ).toBeVisible();
     await expect(
       templateItem(authorPage, SHARED_TEMPLATE).getByText(
-        "Shared with your teams",
+        "Compartilhado com suas equipes",
       ),
     ).toHaveCount(0);
 
@@ -358,16 +366,16 @@ test("a sender shares a template with their team, and only that one", async ({
       teammatePage.getByRole("heading", { name: SHARED_TEMPLATE }),
     ).toHaveCount(0);
     await expect(
-      teammatePage.getByRole("heading", { name: "From my teams" }),
+      teammatePage.getByRole("heading", { name: "Das minhas equipes" }),
     ).toHaveCount(0);
     // Its page is closed to them too. The app streams its pages, so the
     // answer is the not-found page rather than a 404 status.
     await teammatePage.goto(`/templates/${sharedTemplateId}/use`);
     await expect(
-      teammatePage.getByRole("heading", { name: "Page not found" }),
+      teammatePage.getByRole("heading", { name: "Página não encontrada" }),
     ).toBeVisible();
     await expect(
-      teammatePage.getByRole("button", { name: "Create draft" }),
+      teammatePage.getByRole("button", { name: "Criar rascunho" }),
     ).toHaveCount(0);
 
     await adminPage.goto("/templates");
@@ -380,30 +388,30 @@ test("a sender shares a template with their team, and only that one", async ({
     await authorPage.goto("/templates");
     await templateItem(authorPage, SHARED_TEMPLATE)
       .getByRole("button", {
-        name: `Share the template ${SHARED_TEMPLATE} with your teams`,
+        name: `Compartilhar o modelo ${SHARED_TEMPLATE} com suas equipes`,
       })
       .click();
     await expect(
       templateItem(authorPage, SHARED_TEMPLATE).getByText(
-        "Shared with your teams",
+        "Compartilhado com suas equipes",
       ),
     ).toBeVisible();
 
     await adminPage.goto("/templates");
     await templateItem(adminPage, SHARED_TEMPLATE)
       .getByRole("button", {
-        name: `Delete the template ${SHARED_TEMPLATE}`,
+        name: `Excluir o modelo ${SHARED_TEMPLATE}`,
       })
       .click();
 
     const confirmation = adminPage.getByRole("dialog", {
-      name: "Delete this template?",
+      name: "Excluir este modelo?",
     });
 
     await expect(confirmation).toContainText(
-      `${author.name} (${author.email}) saved it and shared it with their teams.`,
+      `${author.name} (${author.email}) salvou e compartilhou este modelo com as equipes.`,
     );
-    await confirmation.getByRole("button", { name: "Delete template" }).click();
+    await confirmation.getByRole("button", { name: "Excluir modelo" }).click();
     await expect(confirmation).toBeHidden();
     await expect(
       adminPage.getByRole("heading", { name: SHARED_TEMPLATE }),

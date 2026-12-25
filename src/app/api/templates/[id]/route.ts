@@ -66,7 +66,7 @@ export async function DELETE(request: Request, context: TemplateRouteContext) {
     });
 
     return NextResponse.json(
-      { error: "Unable to delete this template." },
+      { error: "Não foi possível excluir este modelo." },
       { status: 500 },
     );
   }
@@ -117,7 +117,7 @@ export async function PATCH(request: Request, context: TemplateRouteContext) {
   } catch (error) {
     if (error instanceof ZodError) {
       return NextResponse.json(
-        { error: "Say whether to share the template." },
+        { error: "Informe se o modelo deve ser compartilhado." },
         { status: 400 },
       );
     }
@@ -138,7 +138,7 @@ export async function PATCH(request: Request, context: TemplateRouteContext) {
     });
 
     return NextResponse.json(
-      { error: "Unable to change this template's sharing." },
+      { error: "Não foi possível alterar o compartilhamento deste modelo." },
       { status: 500 },
     );
   }

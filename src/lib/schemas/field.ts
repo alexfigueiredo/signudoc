@@ -9,6 +9,7 @@ import {
   selectionRuleNeedsAnswer,
   selectionRules,
 } from "../field-choices.ts";
+import { signatureFonts } from "../signature-fonts.ts";
 import { dateFormats } from "../signing-date.ts";
 import {
   alwaysRequiredFieldTypes,
@@ -29,6 +30,13 @@ const alwaysRequiredFieldTypeSet: ReadonlySet<FieldType> = new Set(
   alwaysRequiredFieldTypes,
 );
 
+const alwaysRequiredFieldTypeNames: Partial<Record<FieldType, string>> = {
+  date: "data",
+  initials: "rubrica",
+  name: "nome",
+  signature: "assinatura",
+};
+
 export const fieldTypeSchema = z.enum(fieldTypes);
 export const fieldInputMethodSchema = z.enum(fieldInputMethods);
 
@@ -43,7 +51,10 @@ const fieldOptionSchema = z
   .trim()
   .min(1)
   .max(MAX_FIELD_OPTION_LENGTH)
-  .refine(isWellFormedUnicode, "Each choice must contain valid Unicode text");
+  .refine(
+    isWellFormedUnicode,
+    "Cada opção precisa ter apenas texto Unicode válido",
+  );
 
 export const MAX_DRAWN_SIGNATURE_BYTES = 256 * 1024;
 const MAX_DRAWN_SIGNATURE_DATA_URL_LENGTH =
@@ -86,7 +97,7 @@ export const fieldPlacementSchema = z
     if (field.label !== undefined && !isWellFormedUnicode(field.label)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Field label must contain valid Unicode text",
+        message: "O rótulo do campo precisa ter apenas texto Unicode válido",
         path: ["label"],
       });
     }
@@ -94,7 +105,7 @@ export const fieldPlacementSchema = z
     if (field.dateFormat !== undefined && field.type !== "date") {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Only date fields have a date format",
+        message: "Só campos de data têm formato de data",
         path: ["dateFormat"],
       });
     }
@@ -102,7 +113,7 @@ export const fieldPlacementSchema = z
     if (field.options !== undefined && field.type !== "dropdown") {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Only dropdown fields have choices",
+        message: "Só listas suspensas têm opções",
         path: ["options"],
       });
     }
@@ -113,7 +124,7 @@ export const fieldPlacementSchema = z
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Each choice in a dropdown must be different",
+        message: "As opções da lista suspensa não podem se repetir",
         path: ["options"],
       });
     }
@@ -121,7 +132,7 @@ export const fieldPlacementSchema = z
     if (field.type === "radio" && field.groupId === undefined) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "A radio button must belong to a group",
+        message: "Uma opção única precisa pertencer a um grupo",
         path: ["groupId"],
       });
     }
@@ -133,7 +144,7 @@ export const fieldPlacementSchema = z
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Only radio buttons and checkboxes belong to a group",
+        message: "Só opções únicas e caixas de seleção pertencem a um grupo",
         path: ["groupId"],
       });
     }
@@ -145,8 +156,8 @@ export const fieldPlacementSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: isGroupedCheckbox
-          ? "A checkbox group needs a selection rule"
-          : "Only grouped checkboxes have a selection rule",
+          ? "Um grupo de caixas de seleção precisa de uma regra de marcação"
+          : "Só caixas em grupo têm regra de marcação",
         path: ["selectionRule"],
       });
     }
@@ -159,8 +170,8 @@ export const fieldPlacementSchema = z
         code: z.ZodIssueCode.custom,
         message:
           field.selectionRule === "all"
-            ? "A checkbox group whose every box must be ticked has no selection count"
-            : "A checkbox group needs a selection count",
+            ? "Um grupo que exige todas as caixas não leva quantidade"
+            : "Um grupo de caixas de seleção precisa de uma quantidade",
         path: ["selectionCount"],
       });
     }
@@ -171,7 +182,7 @@ export const fieldPlacementSchema = z
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Only grouped checkboxes have a selection count",
+        message: "Só caixas em grupo têm quantidade",
         path: ["selectionCount"],
       });
     }
@@ -186,8 +197,8 @@ export const fieldPlacementSchema = z
         code: z.ZodIssueCode.custom,
         message:
           field.selectionRule === "at_most"
-            ? 'The boxes of an "at most" checkbox group are optional'
-            : "The boxes of this checkbox group are required",
+            ? 'As caixas de um grupo "no máximo" são opcionais'
+            : "As caixas deste grupo são obrigatórias",
         path: ["required"],
       });
     }
@@ -195,7 +206,7 @@ export const fieldPlacementSchema = z
     if (field.x + field.width > 1.000001) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Field width extends beyond the page bounds",
+        message: "A largura do campo ultrapassa a página",
         path: ["width"],
       });
     }
@@ -203,7 +214,7 @@ export const fieldPlacementSchema = z
     if (field.y + field.height > 1.000001) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Field height extends beyond the page bounds",
+        message: "A altura do campo ultrapassa a página",
         path: ["height"],
       });
     }
@@ -211,7 +222,7 @@ export const fieldPlacementSchema = z
     if (alwaysRequiredFieldTypeSet.has(field.type) && !field.required) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: `${field.type} fields are always required`,
+        message: `Campos do tipo ${alwaysRequiredFieldTypeNames[field.type] ?? field.type} são sempre obrigatórios`,
         path: ["required"],
       });
     }
@@ -263,7 +274,8 @@ export const fieldPlacementListSchema = z
       if (group.type !== field.type) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: "A group holds either radio buttons or checkboxes, not both",
+          message:
+            "Um grupo tem opções únicas ou caixas de seleção, não os dois",
           path: [index, "groupId"],
         });
         return;
@@ -276,8 +288,8 @@ export const fieldPlacementListSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: isRadio
-            ? "The buttons in a radio group must have the same signer and be required or optional together"
-            : "The boxes in a checkbox group must have the same signer and be required or optional together",
+            ? "As opções de um grupo precisam ter o mesmo signatário e ser todas obrigatórias ou opcionais"
+            : "As caixas de um grupo precisam ter o mesmo signatário e ser todas obrigatórias ou opcionais",
           path: [index, "groupId"],
         });
       }
@@ -290,7 +302,7 @@ export const fieldPlacementListSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message:
-            "The boxes in a checkbox group must have the same selection rule and count",
+            "As caixas de um grupo precisam ter a mesma regra e quantidade",
           path: [index, "selectionRule"],
         });
       }
@@ -303,8 +315,8 @@ export const fieldPlacementListSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: isRadio
-            ? `A radio group can have at most ${String(MAX_RADIO_GROUP_BUTTONS)} buttons`
-            : `A checkbox group can have at most ${String(MAX_CHECKBOX_GROUP_BOXES)} boxes`,
+            ? `Um grupo de opção única pode ter no máximo ${String(MAX_RADIO_GROUP_BUTTONS)} opções`
+            : `Um grupo de caixas de seleção pode ter no máximo ${String(MAX_CHECKBOX_GROUP_BOXES)} caixas`,
           path: [index, "groupId"],
         });
       }
@@ -336,6 +348,7 @@ export const replaceFieldsResponseSchema = z.object({
 
 export const fieldRecordSchema = fieldPlacementSchema.extend({
   inputMethod: fieldInputMethodSchema.nullable().optional(),
+  signatureFont: z.enum(signatureFonts).nullable().optional(),
   value: optionalTrimmedString(5000).nullable().optional(),
   imageKey: z.string().trim().min(1).nullable().optional(),
   checked: z.boolean().nullable().optional(),
@@ -348,6 +361,7 @@ const typedSignatureSubmissionSchema = z.object({
   fieldId: idSchema,
   type: z.enum(["signature", "initials"]),
   inputMethod: z.literal("typed"),
+  signatureFont: z.enum(signatureFonts).optional(),
   value: z.string().trim().min(1).max(200),
 });
 
@@ -361,7 +375,7 @@ const drawnSignatureSubmissionSchema = z.object({
     .min(1)
     .max(
       MAX_DRAWN_SIGNATURE_DATA_URL_LENGTH,
-      "Drawn signature image data is too large.",
+      "A imagem da assinatura desenhada é grande demais.",
     ),
 });
 

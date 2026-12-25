@@ -63,7 +63,7 @@ export async function POST(
     return NextResponse.json(
       {
         error:
-          "Confirm that this envelope is an ordinary business agreement before sending.",
+          "Antes de enviar, confirme que este documento é um contrato comercial comum.",
       },
       { status: 400 },
     );
@@ -79,7 +79,7 @@ export async function POST(
     return NextResponse.json(
       {
         error:
-          "Choose a deadline between 1 and 365 days from now, reminders between 1 and 30 days apart, and a signature type this install offers.",
+          "Escolha um prazo entre 1 e 365 dias, lembretes a cada 1 a 30 dias e um tipo de assinatura disponível nesta instalação.",
       },
       { status: 400 },
     );
@@ -129,7 +129,7 @@ export async function POST(
     });
 
     return NextResponse.json(
-      { error: "Unable to send this envelope." },
+      { error: "Não foi possível enviar este documento." },
       { status: 500 },
     );
   }

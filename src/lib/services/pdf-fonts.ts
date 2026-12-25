@@ -5,6 +5,8 @@ import fontkit from "@pdf-lib/fontkit";
 import { PDFHexString } from "pdf-lib";
 import type { Color, PDFDocument, PDFFont, PDFPage } from "pdf-lib";
 
+import type { SignatureFont } from "../signature-fonts.ts";
+
 // Fonts for the text SignuDoc draws into finished PDFs: field values on the
 // signed document, and every line of the audit certificate.
 //
@@ -28,9 +30,13 @@ const FONT_DIRECTORY = path.join(process.cwd(), "src", "assets", "fonts");
 // function. A path looked up at run time makes it copy the entire project
 // instead.
 const FONT_READERS = {
+  allura: () => fs.readFile(path.join(FONT_DIRECTORY, "Allura-Regular.ttf")),
   bold: () => fs.readFile(path.join(FONT_DIRECTORY, "NotoSans-Bold.ttf")),
+  caveat: () => fs.readFile(path.join(FONT_DIRECTORY, "Caveat-Regular.ttf")),
   cjk: () =>
     fs.readFile(path.join(FONT_DIRECTORY, "NotoSansCJKjp-Regular.ttf")),
+  "la-belle-aurore": () =>
+    fs.readFile(path.join(FONT_DIRECTORY, "LaBelleAurore-Regular.ttf")),
   regular: () => fs.readFile(path.join(FONT_DIRECTORY, "NotoSans-Regular.ttf")),
   signature: () =>
     fs.readFile(path.join(FONT_DIRECTORY, "GreatVibes-Regular.ttf")),
@@ -568,6 +574,8 @@ export type PdfTextFaces = {
   regular: TextFace;
   /** Typed signatures: a script font, falling back to the regular face. */
   signature: TextFace;
+  /** The scripts asked for by name in signatureFonts. */
+  signatures: Partial<Record<SignatureFont, TextFace>>;
 };
 
 /** Every code point in every string of a value, however deeply nested. */
@@ -616,8 +624,10 @@ type EmbedTextFacesOptions = {
   bold?: boolean;
   /** Add the characters the certificate's own wording needs. */
   certificate?: boolean;
-  /** Embed the script font for typed signatures. */
+  /** Embed the script font of typed signatures that have none chosen. */
   signature?: boolean;
+  /** The scripts signers chose for their typed signatures. */
+  signatureFonts?: Iterable<SignatureFont>;
   /** For tests: replaces the HarfBuzz subsetter. */
   subset?: (fontBytes: Uint8Array, codePoints: Iterable<number>) => Uint8Array;
 };
@@ -735,6 +745,17 @@ export async function embedTextFaces(
   const signatureFont = signature
     ? await embed(signature, { whole: true })
     : null;
+  const signatures: PdfTextFaces["signatures"] = {};
+
+  for (const name of new Set(options.signatureFonts)) {
+    const script = await embed(await loadFont(name), { whole: true });
+
+    signatures[name] = new TextFace([
+      ...(script ? [script] : []),
+      regularFont,
+      ...fallbacks,
+    ]);
+  }
 
   return {
     bold: new TextFace([
@@ -749,5 +770,6 @@ export async function embedTextFaces(
       regularFont,
       ...fallbacks,
     ]),
+    signatures,
   };
 }

@@ -59,13 +59,58 @@ const greatVibesRest = localFont({
   weight: "400",
 });
 
+const allura = localFont({
+  adjustFontFallback: false,
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+000D, U+0020-007E, U+00A0-017F, U+018F, U+0192, U+01A0-01A1, U+01AF-01B0, U+01C4-01CE, U+01E6-01E7, U+01EA-01EB, U+01FA-021B, U+022A-022D, U+0230-0233, U+0237, U+0259, U+02B9-02BA, U+02BC, U+02C6-02C7, U+02D8-02DD, U+0300-0304, U+0306-030C, U+030F, U+0311-0312, U+031B, U+0323-0324, U+0326-0328, U+032E, U+0331, U+0335, U+0394, U+03A3, U+03A9, U+03BC, U+03C0, U+1E80-1E85, U+1E9E, U+1EA0-1EF9, U+2010, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2032-2033, U+2039-203A, U+203C, U+2044, U+2052, U+2074, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB-20AD, U+20B1-20B2, U+20B5, U+20B9-20BA, U+20BC-20BD, U+2116, U+2122, U+2202, U+220F, U+2211-2212, U+2215, U+2219-221A, U+221E, U+222B, U+2248, U+2260, U+2264-2265, U+25CA, U+27E8-27E9, U+F6C3, U+F8FF, U+FB00-FB06",
+    },
+  ],
+  display: "swap",
+  preload: false,
+  src: "../assets/fonts/web/Allura-Regular.woff2",
+  weight: "400",
+});
+
+const laBelleAurore = localFont({
+  adjustFontFallback: false,
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0020-007E, U+00A0-0125, U+0127-012C, U+012E-0130, U+0134-0137, U+0139-013D, U+013F-0149, U+014C-0165, U+0167-017E, U+0192, U+01FC-01FF, U+0218-0219, U+02C6-02C7, U+02D8-02DD, U+1E80-1E85, U+1EF2-1EF3, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+F6C3, U+FB01-FB02",
+    },
+  ],
+  display: "swap",
+  preload: false,
+  src: "../assets/fonts/web/LaBelleAurore-Regular.woff2",
+  weight: "400",
+});
+
+const caveat = localFont({
+  adjustFontFallback: false,
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0000, U+000D, U+0020-007E, U+00A0-017E, U+018F, U+0192, U+01C4-01CC, U+01D4, U+01E5, U+01E7, U+01E9-01EB, U+01EF, U+01F1-01F5, U+01FA-021B, U+021F, U+0237, U+0259, U+0292, U+02BC, U+02C6-02C7, U+02C9, U+02D8-02DD, U+0300-0304, U+0306-0308, U+030A-030C, U+030F, U+0311, U+0323, U+0326-0328, U+0335, U+03BC, U+0400-045F, U+0462-0463, U+046A-046B, U+0472-0475, U+048A-04A5, U+04A8-04FF, U+0510-0513, U+051A-051D, U+0524-0529, U+052E-052F, U+1E0C-1E0D, U+1E24-1E25, U+1E44-1E45, U+1E5A-1E5B, U+1E62-1E63, U+1E6C-1E6D, U+1E80-1E85, U+1E92-1E93, U+1EB8-1EB9, U+1EBC-1EBD, U+1ECA-1ECD, U+1EE4-1EE5, U+1EF2-1EF3, U+1EF8-1EF9, U+2010, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2032-2033, U+2039-203A, U+2044, U+2052, U+2070, U+2074-2079, U+2080-2089, U+20A1, U+20A3-20A4, U+20A6, U+20A9, U+20AC, U+20AE, U+20B4, U+20B8-20BA, U+20BD, U+2116, U+2120, U+2122, U+2153-2154, U+215B-215E, U+2212, U+2215, U+2219, U+2248, U+2260, U+2264-2265, U+27E8-27E9, U+F6C3, U+FB00-FB04",
+    },
+  ],
+  display: "swap",
+  preload: false,
+  src: "../assets/fonts/web/Caveat-Regular.woff2",
+  weight: "400",
+});
+
 const notoSansRest = localFont({
   adjustFontFallback: false,
   declarations: [
     {
       prop: "unicode-range",
       value:
-        "U+0000, U+00AD, U+0149, U+017F, U+0182-0185, U+018B-018D, U+0195, U+01A2-01A3, U+01A6-01A8, U+01AA-01AB, U+01BA-01BF, U+01C8, U+01CB, U+01F1-01F3, U+01F6-01F7, U+021C-021D, U+0221, U+0224-0225, U+0234-0236, U+0238-0239, U+023F-0240, U+0250, U+0252, U+0255, U+0258, U+025A, U+025C-025E, U+0261-0262, U+0267, U+026D-026E, U+0270-0271, U+0273-0274, U+0276-027C, U+027E-0282, U+0284-0287, U+028D-0291, U+0293, U+0296-0297, U+0299-029C, U+029E-02AF, U+02B1-02B6, U+02B8, U+02BD, U+02C1-02C5, U+02C9, U+02CC-02D6, U+02DE-02ED, U+02EF-02FF, U+0305, U+030E, U+0314, U+0316-031A, U+031C-031F, U+0321-0322, U+032A-032C, U+0333, U+0337-0357, U+0359-035E, U+0360-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-039A, U+039C-03A1, U+03A3-03A8, U+03AA-03BA, U+03BC-03BF, U+03C1-03E1, U+03F0-03FF, U+0460-0461, U+0464-048F, U+0492-052F, U+10FB, U+1AB0-1AC0, U+1AC5, U+1AC7-1ACE, U+1C80-1C88, U+1D00-1D57, U+1D59-1D5A, U+1D5C-1D7C, U+1D7E-1DA3, U+1DA5-1DBA, U+1DBC-1DC3, U+1DC9, U+1DCB-1DF9, U+1DFB-1DFF, U+1E96-1E9D, U+1E9F, U+1EFA-1F15, U+1F18-1F1D, U+1F20-1F45, U+1F48-1F4D, U+1F50-1F57, U+1F59, U+1F5B, U+1F5D, U+1F5F-1F7D, U+1F80-1FB4, U+1FB6-1FC4, U+1FC6-1FD3, U+1FD6-1FDB, U+1FDD-1FEF, U+1FF2-1FF4, U+1FF6-1FFE, U+200C-200F, U+2012, U+2016-2017, U+201B, U+201F, U+2023-2025, U+2027-202E, U+2031, U+2034-2038, U+203B-2043, U+2045-2051, U+2053-205E, U+2060-2064, U+2066-206F, U+207A-207E, U+208A-208E, U+2090-209C, U+20A0, U+20A2, U+20A5, U+20A8, U+20AA, U+20AF-20B0, U+20B3, U+20B6-20B7, U+20BB, U+20BE-20C0, U+20F0, U+2100-2115, U+2117-2121, U+2123-2125, U+2127-214F, U+2155-2158, U+215F, U+2183-2184, U+2189, U+25CC, U+2C67-2C6C, U+2C6E-2C71, U+2C74-2C7F, U+2DE0-2E5D, U+A640-A69F, U+A700-A725, U+A728-A73F, U+A742-A788, U+A78E-A7A7, U+A7AB-A7AC, U+A7AF-A7B1, U+A7BA-A7CA, U+A7D0-A7D1, U+A7D3, U+A7D5-A7D9, U+A7F2-A7FF, U+A92E, U+AB30-AB52, U+AB54-AB6B, U+FB00, U+FB03-FB06, U+FE00, U+FE20-FE2F, U+FEFF, U+FFFC-FFFD, U+10780-10785, U+10787-107B0, U+107B2-107BA, U+1DF00-1DF1E",
+        "U+0000, U+000D, U+00AD, U+0126, U+012D, U+0131-0133, U+0138, U+013E, U+0149-014B, U+0166, U+017F-0191, U+0193-01FB, U+0200-0217, U+021A-02C5, U+02C8-02D7, U+02DE-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03E1, U+03F0-052F, U+10FB, U+1AB0-1AC0, U+1AC5, U+1AC7-1ACE, U+1C80-1C88, U+1D00-1DF9, U+1DFB-1E7F, U+1E86-1EF1, U+1EF4-1F15, U+1F18-1F1D, U+1F20-1F45, U+1F48-1F4D, U+1F50-1F57, U+1F59, U+1F5B, U+1F5D, U+1F5F-1F7D, U+1F80-1FB4, U+1FB6-1FC4, U+1FC6-1FD3, U+1FD6-1FDB, U+1FDD-1FEF, U+1FF2-1FF4, U+1FF6-1FFE, U+2000-2012, U+2015-2017, U+201B, U+201F, U+2023-2025, U+2027-2038, U+203B-2043, U+2045-2064, U+2066-2071, U+2074-208E, U+2090-209C, U+20A0-20AB, U+20AD-20C0, U+20F0, U+2100-2121, U+2123-215F, U+2183-2184, U+2189, U+25CC, U+2C60-2C7F, U+2DE0-2E5D, U+A640-A69F, U+A700-A7CA, U+A7D0-A7D1, U+A7D3, U+A7D5-A7D9, U+A7F2-A7FF, U+A92E, U+AB30-AB6B, U+FB00, U+FB03-FB06, U+FE00, U+FE20-FE2F, U+FEFF, U+FFFC-FFFD, U+10780-10785, U+10787-107B0, U+107B2-107BA, U+1DF00-1DF1E",
     },
   ],
   display: "swap",
@@ -74,14 +119,8 @@ const notoSansRest = localFont({
   weight: "400",
 });
 
-/**
- * The font of a typed signature: the same chain the PDF uses (Great Vibes,
- * then Noto Sans for letters it lacks, then Noto Sans Thai), with the script
- * fonts the page used before as the last resort.
- */
-export const typedSignatureFontFamily = [
-  greatVibesLatin.style.fontFamily,
-  greatVibesRest.style.fontFamily,
+/** What follows a script font, as in the PDF, then the browser's own. */
+const signatureFallback = [
   notoSansRest.style.fontFamily,
   notoSansThai.style.fontFamily,
   '"Snell Roundhand"',
@@ -89,3 +128,15 @@ export const typedSignatureFontFamily = [
   '"Segoe Script"',
   "cursive",
 ].join(", ");
+
+/**
+ * The font of a typed signature, by the script the signer chose: the same
+ * chain the PDF uses (the script, then Noto Sans for letters it lacks, then
+ * Noto Sans Thai). Great Vibes is for signatures from before the choice.
+ */
+export const typedSignatureFontFamilies = {
+  allura: `${allura.style.fontFamily}, ${signatureFallback}`,
+  caveat: `${caveat.style.fontFamily}, ${signatureFallback}`,
+  "great-vibes": `${greatVibesLatin.style.fontFamily}, ${greatVibesRest.style.fontFamily}, ${signatureFallback}`,
+  "la-belle-aurore": `${laBelleAurore.style.fontFamily}, ${signatureFallback}`,
+} as const;

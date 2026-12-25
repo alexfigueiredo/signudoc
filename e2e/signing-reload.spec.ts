@@ -19,40 +19,44 @@ test("a signer is asked before a reload throws away what they entered", async ({
     const pdfPath = await writeSamplePdf(testInfo.outputPath("reload.pdf"));
 
     await page.goto("/envelopes/new");
-    await page.getByLabel("Envelope title").fill("Reload before finishing");
-    await page.getByLabel("Upload PDF").setInputFiles(pdfPath);
-    await page.getByRole("button", { name: "Next ->" }).click();
+    await page
+      .getByLabel("Título do documento")
+      .fill("Reload before finishing");
+    await page.getByLabel("Enviar PDF").setInputFiles(pdfPath);
+    await page.getByRole("button", { name: "Avançar →" }).click();
     await expect(page).toHaveURL(/\/envelopes\/[^/]+\/signers$/);
 
-    await page.getByLabel("Signer 1 name").fill("Reese Reload");
-    await page.getByLabel("Signer 1 email").fill(SIGNER_EMAIL);
-    await page.getByRole("button", { name: "Next →" }).click();
+    await page.getByLabel("Nome do signatário 1").fill("Reese Reload");
+    await page.getByLabel("E-mail do signatário 1").fill(SIGNER_EMAIL);
+    await page.getByRole("button", { name: "Avançar →" }).click();
     await expect(page).toHaveURL(/\/prepare$/);
 
-    const placementTarget = page.getByLabel("Place Signature on page 1");
+    const placementTarget = page.getByLabel(
+      "Posicionar o campo Assinatura na página 1",
+    );
 
-    await page.getByRole("button", { exact: true, name: "Signature" }).click();
+    await page.getByRole("button", { exact: true, name: "Assinatura" }).click();
 
     const box = await placementTarget.boundingBox();
 
     await placementTarget.click({
       position: { x: box!.width * 0.3, y: box!.height * 0.6 },
     });
-    await page.getByRole("button", { exact: true, name: "Text" }).click();
-    await page.getByLabel("Place Text on page 1").click({
+    await page.getByRole("button", { exact: true, name: "Texto" }).click();
+    await page.getByLabel("Posicionar o campo Texto na página 1").click({
       position: { x: box!.width * 0.3, y: box!.height * 0.3 },
     });
-    await expect(page.getByRole("status")).toHaveText("Saved");
-    await page.getByRole("button", { name: "Next →" }).click();
+    await expect(page.getByRole("status")).toHaveText("Salvo");
+    await page.getByRole("button", { name: "Avançar →" }).click();
     await expect(page).toHaveURL(/\/review$/);
-    await page.getByRole("button", { name: "Send envelope" }).click();
+    await page.getByRole("button", { name: "Enviar documento" }).click();
 
     const confirmation = page.getByRole("dialog", {
-      name: "Send this envelope?",
+      name: "Enviar este documento?",
     });
 
     await confirmation.getByRole("checkbox").check();
-    await confirmation.getByRole("button", { name: "Send now" }).click();
+    await confirmation.getByRole("button", { name: "Enviar agora" }).click();
     await expect(page).toHaveURL(/\/envelopes\/[^/]+$/);
   });
 
@@ -68,25 +72,27 @@ test("a signer is asked before a reload throws away what they entered", async ({
 
     await signerPage.goto(extractLink(invitation.text, "/sign/"));
 
-    const consent = signerPage.getByRole("dialog", { name: "Before you sign" });
+    const consent = signerPage.getByRole("dialog", {
+      name: "Antes de assinar",
+    });
 
     await consent
       .getByRole("checkbox", {
-        name: "I agree to use electronic records and signatures",
+        name: "Concordo em usar registros e assinaturas eletrônicos",
       })
       .check();
-    await consent.getByRole("button", { name: "Agree and continue" }).click();
+    await consent.getByRole("button", { name: "Aceitar e continuar" }).click();
     await expect(consent).toBeHidden();
     await signerPage
-      .getByRole("button", { exact: true, name: "Signature" })
+      .getByRole("button", { exact: true, name: "Assinatura" })
       .click();
     await signerPage
-      .getByRole("dialog", { name: "Add your signature" })
-      .getByRole("button", { name: "Apply signature" })
+      .getByRole("dialog", { name: "Adicione sua assinatura" })
+      .getByRole("button", { name: "Aplicar assinatura" })
       .click();
-    await signerPage.getByLabel("Enter text").fill(ANSWER);
+    await signerPage.getByLabel("Digite o texto").fill(ANSWER);
 
-    const finish = signerPage.getByRole("button", { name: "Finish" });
+    const finish = signerPage.getByRole("button", { name: "Concluir" });
 
     await expect(finish).toBeEnabled();
 
@@ -103,14 +109,14 @@ test("a signer is asked before a reload throws away what they entered", async ({
     });
     await expect.poll(() => dialogTypes).toEqual(["beforeunload"]);
 
-    await expect(signerPage.getByLabel("Enter text")).toHaveValue(ANSWER);
+    await expect(signerPage.getByLabel("Digite o texto")).toHaveValue(ANSWER);
     await expect(finish).toBeEnabled();
 
     // Finishing leaves the page with no question asked.
     await finish.click();
     await signerPage
-      .getByRole("dialog", { name: "Finish signing?" })
-      .getByRole("button", { name: "Finish signing" })
+      .getByRole("dialog", { name: "Concluir a assinatura?" })
+      .getByRole("button", { name: "Concluir assinatura" })
       .click();
     await expect(signerPage).toHaveURL(/\/sign\/[^/]+\/done/);
     await signerContext.close();

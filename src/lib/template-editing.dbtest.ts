@@ -157,7 +157,7 @@ test("a template starts from a PDF with one role and no fields, and says it is n
 
   assert.deepEqual(
     data.roles.map(({ kind, name, step }) => ({ kind, name, step })),
-    [{ kind: "signer", name: "Signer 1", step: 1 }],
+    [{ kind: "signer", name: "Signatário 1", step: 1 }],
   );
   assert.deepEqual(data.fields, []);
   assert.equal(data.fieldsRevision, 0);
@@ -170,7 +170,7 @@ test("a template starts from a PDF with one role and no fields, and says it is n
   const [listed] = await listTemplatesForUser(userId, database);
 
   assert.equal(listed?.id, template.id);
-  assert.match(listed?.notReady ?? "", /place fields/);
+  assert.match(listed?.notReady ?? "", /posicione os campos/);
   assert.equal(listed?.setUpHref, `/templates/${template.id}/prepare`);
 });
 
@@ -332,7 +332,7 @@ test("fields are saved like a draft's: never over a newer list, on a page, for a
       { expectedRevision: fieldsRevision, fields: [] },
       database,
     ),
-    assertTemplateError(409, /changed somewhere else/),
+    assertTemplateError(409, /alterados em outro lugar/),
   );
 
   const save = (fields: unknown[]) =>
@@ -345,15 +345,15 @@ test("fields are saved like a draft's: never over a newer list, on a page, for a
 
   await assert.rejects(
     save([field(client!.id, "signature", 0.1, { page: 3 })]),
-    assertTemplateError(400, /existing page/),
+    assertTemplateError(400, /página existente/),
   );
   await assert.rejects(
     save([field(randomUUID(), "signature", 0.1)]),
-    assertTemplateError(400, /signer in this template/),
+    assertTemplateError(400, /signatário deste modelo/),
   );
   await assert.rejects(
     save([field(manager!.id, "signature", 0.1)]),
-    assertTemplateError(400, /Approvers/),
+    assertTemplateError(400, /Aprovadores/),
   );
 
   const id = randomUUID();
@@ -363,7 +363,7 @@ test("fields are saved like a draft's: never over a newer list, on a page, for a
       field(client!.id, "signature", 0.1, { id }),
       field(client!.id, "text", 0.2, { id }),
     ]),
-    assertTemplateError(400, /unique/),
+    assertTemplateError(400, /único/),
   );
 
   // A field keeps its id from one save to the next, as the editor needs.
@@ -579,7 +579,7 @@ test("roles saved from a page that has fallen behind are refused, so newer work 
       },
       database,
     ),
-    assertTemplateError(409, /changed somewhere else/),
+    assertTemplateError(409, /alterado em outro lugar/),
   );
 
   const kept = await editorData(userId, template.id);

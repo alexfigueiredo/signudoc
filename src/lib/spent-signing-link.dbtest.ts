@@ -11,10 +11,7 @@ import type pg from "pg";
 import { afterStatement, openTestDatabase } from "./db/test-database.ts";
 import { ELECTRONIC_RECORDS_DISCLOSURE_VERSION } from "./electronic-records-disclosure.ts";
 import { sendDraftEnvelope, voidSentEnvelope } from "./envelopes.ts";
-import {
-  type SignedInAccount,
-  readSignature,
-} from "./saved-signature.ts";
+import { type SignedInAccount, readSignature } from "./saved-signature.ts";
 import { issueSigningLink } from "./services/signing-links.ts";
 import {
   createStorageService,
@@ -240,7 +237,7 @@ test("a link reopened after the envelope is completed says it is complete", asyn
   const reopened = await unavailableState(envelope.token);
 
   assert.equal(reopened.state, "completed");
-  assert.doesNotMatch(reopened.message, /new signing link|expired/i);
+  assert.doesNotMatch(reopened.message, /novo link de assinatura|expirou/i);
   assert.equal(await envelopeStatus(envelope.envelopeId), "completed");
 });
 

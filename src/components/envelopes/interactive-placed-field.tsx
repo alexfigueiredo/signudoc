@@ -14,26 +14,31 @@ const dragThresholdPx = 4;
 
 const resizeHandles: ReadonlyArray<{
   corner: FieldResizeHandle;
+  cornerName: string;
   cursorClassName: string;
   positionClassName: string;
 }> = [
   {
     corner: "top-left",
+    cornerName: "superior esquerdo",
     cursorClassName: "cursor-nwse-resize",
     positionClassName: "-left-2 -top-2",
   },
   {
     corner: "top-right",
+    cornerName: "superior direito",
     cursorClassName: "cursor-nesw-resize",
     positionClassName: "-right-2 -top-2",
   },
   {
     corner: "bottom-left",
+    cornerName: "inferior esquerdo",
     cursorClassName: "cursor-nesw-resize",
     positionClassName: "-bottom-2 -left-2",
   },
   {
     corner: "bottom-right",
+    cornerName: "inferior direito",
     cursorClassName: "cursor-nwse-resize",
     positionClassName: "-bottom-2 -right-2",
   },
@@ -247,7 +252,7 @@ export function InteractivePlacedField({
       {isSelected
         ? resizeHandles.map((handle) => (
             <button
-              aria-label={`Resize ${label} field from ${handle.corner}`}
+              aria-label={`Redimensionar o campo ${label} pelo canto ${handle.cornerName}`}
               className={`absolute ${handle.positionClassName} ${handle.cursorClassName} z-1 size-4 rounded-full bg-white shadow-[0_4px_10px_rgba(28,29,43,0.18)]`}
               key={handle.corner}
               onPointerCancel={endGesture}

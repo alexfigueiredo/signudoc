@@ -24,7 +24,8 @@ import {
 import { updatePasswordSchema } from "@/lib/schemas/auth";
 
 const CLOSURE_CONFIRMATION_PHRASE = "close my account";
-const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
+const CLOSURE_TYPED_PHRASE = "encerrar minha conta";
+const GENERIC_ERROR_MESSAGE = "Algo deu errado. Tente novamente.";
 
 type SettingsShellProps = {
   /** Why this account cannot be closed; shown in place of the button. */
@@ -91,11 +92,11 @@ function validateProfileValues(values: ProfileValues): ProfileErrors {
   const errors: ProfileErrors = {};
 
   if (values.fullName.length === 0) {
-    errors.fullName = "Enter your full name";
+    errors.fullName = "Informe seu nome completo";
   }
 
   if (values.email.length === 0 || !values.email.includes("@")) {
-    errors.email = "Enter a valid email address";
+    errors.email = "Informe um e-mail válido";
   }
 
   return errors;
@@ -114,7 +115,7 @@ function validatePasswordValues(values: PasswordValues): PasswordErrors {
     const field = issue.path[0];
 
     if (field === "currentPassword") {
-      errors.currentPassword = "Enter your current password";
+      errors.currentPassword = "Informe sua senha atual";
     }
 
     if (field === "newPassword") {
@@ -201,7 +202,7 @@ export function SettingsShell({
 
   const isBusy = pendingAction !== null;
   const isClosureConfirmationValid =
-    closureConfirmation.trim().toLowerCase() === CLOSURE_CONFIRMATION_PHRASE;
+    closureConfirmation.trim().toLowerCase() === CLOSURE_TYPED_PHRASE;
 
   function handleProfileChange(field: keyof ProfileValues) {
     return (event: ChangeEvent<HTMLInputElement>) => {
@@ -287,7 +288,7 @@ export function SettingsShell({
               typeof fieldErrors.email === "string"
                 ? fieldErrors.email
                 : isDuplicateEmailMessage(errorMessage)
-                  ? "This email is already registered"
+                  ? "Este e-mail já está cadastrado"
                   : undefined,
             fullName:
               typeof fieldErrors.fullName === "string"
@@ -298,7 +299,7 @@ export function SettingsShell({
             message:
               typeof fieldErrors.email === "string" ||
               typeof fieldErrors.fullName === "string"
-                ? "Please correct the highlighted fields."
+                ? "Corrija os campos destacados."
                 : errorMessage,
             tone: "error",
           });
@@ -330,9 +331,9 @@ export function SettingsShell({
 
           setProfileErrors({
             email: isDuplicateEmailMessage(errorMessage)
-              ? "This email is already registered"
+              ? "Este e-mail já está cadastrado"
               : isNoOpEmailChangeMessage(errorMessage)
-                ? "Enter a different email address"
+                ? "Informe um e-mail diferente"
                 : undefined,
             fullName: undefined,
           });
@@ -344,7 +345,7 @@ export function SettingsShell({
             message:
               isDuplicateEmailMessage(errorMessage) ||
               isNoOpEmailChangeMessage(errorMessage)
-                ? "Please correct the highlighted fields."
+                ? "Corrija os campos destacados."
                 : errorMessage,
             tone: "error",
           });
@@ -355,8 +356,8 @@ export function SettingsShell({
         setProfileErrors({});
         setFeedback({
           message: nameChanged
-            ? "Profile updated. If the email change can proceed, you'll receive the next steps by email."
-            : "If the email change can proceed, you'll receive the next steps by email.",
+            ? "Perfil atualizado. Se a troca de e-mail puder prosseguir, você receberá os próximos passos por e-mail."
+            : "Se a troca de e-mail puder prosseguir, você receberá os próximos passos por e-mail.",
           tone: "success",
         });
         return;
@@ -365,7 +366,7 @@ export function SettingsShell({
       setProfileValues(nextSavedProfile);
       setProfileErrors({});
       setFeedback({
-        message: "Profile updated.",
+        message: "Perfil atualizado.",
         tone: "success",
       });
     } catch {
@@ -418,14 +419,14 @@ export function SettingsShell({
 
         setPasswordErrors({
           currentPassword: invalidCurrentPassword
-            ? "Current password is incorrect"
+            ? "A senha atual está incorreta"
             : undefined,
           newPassword: newPasswordError,
         });
         setFeedback({
           message:
             invalidCurrentPassword || newPasswordError
-              ? "Please correct the highlighted fields."
+              ? "Corrija os campos destacados."
               : errorMessage,
           tone: "error",
         });
@@ -435,7 +436,7 @@ export function SettingsShell({
       setPasswordValues(defaultPasswordValues);
       setPasswordErrors({});
       setFeedback({
-        message: "Password updated.",
+        message: "Senha atualizada.",
         tone: "success",
       });
     } catch {
@@ -496,7 +497,7 @@ export function SettingsShell({
       }
 
       setFeedback({
-        message: "Password reset link sent.",
+        message: "Link de redefinição de senha enviado.",
         tone: "success",
       });
     } catch {
@@ -560,7 +561,7 @@ export function SettingsShell({
       setIsClosureDialogOpen(false);
       setFeedback({
         message:
-          "We've received your request. Download any documents you want to keep within 30 days.",
+          "Recebemos seu pedido. Baixe em até 30 dias os documentos que quiser guardar.",
         tone: "success",
       });
     } catch {
@@ -576,8 +577,8 @@ export function SettingsShell({
   return (
     <div className="space-y-5">
       <PageHeader
-        description="Manage your sender profile, password, two-step sign-in and account lifecycle."
-        title="Settings"
+        description="Gerencie seu perfil de remetente, senha, verificação em duas etapas e o ciclo de vida da conta."
+        title="Configurações"
       />
 
       {feedback ? <SettingsFeedback feedback={feedback} /> : null}
@@ -585,14 +586,14 @@ export function SettingsShell({
       <section data-animate="enter" data-animate-delay="1">
         <div className="space-y-5">
           <div className="panel space-y-5 p-6 sm:p-8">
-            <SectionHeading title="Profile" />
+            <SectionHeading title="Perfil" />
 
             <form className="space-y-5" onSubmit={handleProfileSubmit}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <FieldShell
                   disabled={isBusy}
                   error={profileErrors.fullName}
-                  label="Full name"
+                  label="Nome completo"
                   name="fullName"
                   onChange={handleProfileChange("fullName")}
                   readOnly={false}
@@ -601,7 +602,7 @@ export function SettingsShell({
                 <FieldShell
                   disabled={isBusy}
                   error={profileErrors.email}
-                  label="Email"
+                  label="E-mail"
                   name="email"
                   onChange={handleProfileChange("email")}
                   readOnly={false}
@@ -610,8 +611,8 @@ export function SettingsShell({
                 />
               </div>
               <p className="text-sm leading-6 text-(--secondary)">
-                Email changes are verified through your current inbox first,
-                then the new inbox.
+                A troca de e-mail é confirmada primeiro na caixa de entrada
+                atual e depois na nova.
               </p>
 
               <ShellButton
@@ -619,21 +620,23 @@ export function SettingsShell({
                 loading={pendingAction === "profile"}
                 type="submit"
               >
-                {pendingAction === "profile" ? "Saving..." : "Save changes"}
+                {pendingAction === "profile"
+                  ? "Salvando..."
+                  : "Salvar alterações"}
               </ShellButton>
             </form>
           </div>
 
           <div className="panel p-6 sm:p-8">
             <div className="space-y-5">
-              <SectionHeading title="Password" />
+              <SectionHeading title="Senha" />
 
               <form className="space-y-5" onSubmit={handlePasswordSubmit}>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <FieldShell
                     disabled={isBusy}
                     error={passwordErrors.currentPassword}
-                    label="Current password"
+                    label="Senha atual"
                     name="currentPassword"
                     onChange={handlePasswordChange("currentPassword")}
                     placeholder="••••••••••"
@@ -644,8 +647,8 @@ export function SettingsShell({
                   <FieldShell
                     disabled={isBusy}
                     error={passwordErrors.newPassword}
-                    helper="Must be at least 15 characters"
-                    label="New password"
+                    helper="Use pelo menos 15 caracteres"
+                    label="Nova senha"
                     name="newPassword"
                     onChange={handlePasswordChange("newPassword")}
                     placeholder="•••••••••••••••"
@@ -662,8 +665,8 @@ export function SettingsShell({
                     type="submit"
                   >
                     {pendingAction === "password"
-                      ? "Updating..."
-                      : "Update password"}
+                      ? "Atualizando..."
+                      : "Atualizar senha"}
                   </ShellButton>
                   <ShellButton
                     disabled={isBusy}
@@ -672,8 +675,8 @@ export function SettingsShell({
                     variant="secondary"
                   >
                     {pendingAction === "reset"
-                      ? "Sending..."
-                      : "Email me a reset link"}
+                      ? "Enviando..."
+                      : "Enviar link por e-mail"}
                   </ShellButton>
                 </div>
               </form>
@@ -691,7 +694,7 @@ export function SettingsShell({
 
           <div className="panel p-6 sm:p-8">
             <div className="space-y-5">
-              <SectionHeading title="Danger zone" />
+              <SectionHeading title="Zona de risco" />
               <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
                 {closureCopy}
               </p>
@@ -706,7 +709,7 @@ export function SettingsShell({
                   onClick={openClosureDialog}
                   variant="secondary"
                 >
-                  Request account closure
+                  Solicitar encerramento da conta
                 </ShellButton>
               )}
             </div>
@@ -766,8 +769,8 @@ function useClosureCopy(): string {
   const { hosted, productName } = useBranding();
 
   return hosted
-    ? `Before closing your account, download any documents you want to keep. After closure, ${productName} keeps a 30-day export window and then deletes your stored documents, templates and envelope records. Signers keep the copies they were emailed.`
-    : `Before closing your account, download any documents you want to keep. After 30 days your drafts, unfinished envelopes and templates are deleted. Finished documents and their audit trails stay with ${productName}: they move to an administrator, because they are the organization's records.`;
+    ? `Antes de encerrar sua conta, baixe os documentos que quiser guardar. Após o encerramento, o ${productName} mantém um prazo de 30 dias para exportação e depois exclui seus documentos armazenados, modelos e registros. Os signatários ficam com as cópias recebidas por e-mail.`
+    : `Antes de encerrar sua conta, baixe os documentos que quiser guardar. Após 30 dias, seus rascunhos, documentos não concluídos e modelos são excluídos. Os documentos concluídos e suas trilhas de auditoria ficam no ${productName}: passam para um administrador, porque são registros da organização.`;
 }
 
 function AccountClosureDialog({
@@ -792,7 +795,7 @@ function AccountClosureDialog({
       <DialogContent className="max-w-lg sm:p-8" showCloseButton={false}>
         <div className="space-y-5">
           <DialogHeader className="space-y-3">
-            <DialogTitle>Request account closure?</DialogTitle>
+            <DialogTitle>Solicitar o encerramento da conta?</DialogTitle>
             <DialogDescription className="text-sm leading-6 text-(--secondary)">
               {closureCopy}
             </DialogDescription>
@@ -803,10 +806,10 @@ function AccountClosureDialog({
               className="text-[0.8125rem] font-semibold text-(--secondary)"
               htmlFor="close-account-confirmation"
             >
-              Type &quot;close my account&quot; to confirm:
+              Digite &quot;encerrar minha conta&quot; para confirmar:
             </FieldLabel>
             <Input
-              aria-label='Type "close my account" to confirm:'
+              aria-label='Digite "encerrar minha conta" para confirmar:'
               disabled={isSubmitting}
               id="close-account-confirmation"
               onChange={(event) => onChange(event.target.value)}
@@ -821,7 +824,7 @@ function AccountClosureDialog({
               onClick={onCancel}
               variant="secondary"
             >
-              Cancel
+              Cancelar
             </ShellButton>
             <ShellButton
               disabled={!isReady}
@@ -829,7 +832,7 @@ function AccountClosureDialog({
               onClick={onConfirm}
               variant="danger"
             >
-              {isSubmitting ? "Requesting..." : "Request closure"}
+              {isSubmitting ? "Solicitando..." : "Solicitar encerramento"}
             </ShellButton>
           </div>
         </div>

@@ -146,9 +146,9 @@ test("HTTP 400/413 PDF defects still clear the invalid selected PDF", () => {
   }
 
   for (const message of [
-    "A PDF file is required.",
-    "The upload could not be read. Choose the PDF again and retry.",
-    "This PDF has no pages. Please upload a valid PDF.",
+    "Envie um arquivo PDF.",
+    "Não foi possível ler o envio. Escolha o PDF novamente e tente de novo.",
+    "Este PDF não tem páginas. Envie um PDF válido.",
   ]) {
     assert.deepEqual(
       classifyEnvelopeCreateFailure({ error: message, status: 400 }),
@@ -162,12 +162,12 @@ test("HTTP 400/413 PDF defects still clear the invalid selected PDF", () => {
 
   assert.deepEqual(
     classifyEnvelopeCreateFailure({
-      error: "This file exceeds the 20 MB limit.",
+      error: "Este arquivo passa do limite de 20 MB.",
       status: 413,
     }),
     {
       clearSelectedFile: true,
-      message: "This file exceeds the 20 MB limit.",
+      message: "Este arquivo passa do limite de 20 MB.",
       target: "upload",
     },
   );
@@ -176,15 +176,18 @@ test("HTTP 400/413 PDF defects still clear the invalid selected PDF", () => {
 test("non-file upload, direct-upload, rate-limit, and server errors keep the selected PDF", () => {
   const nonFileFailures = [
     { error: getPdfImportErrorMessage("upload_failed"), status: 400 },
-    { error: "Invalid envelope request.", status: 400 },
-    { error: "Direct uploads are not available on this install.", status: 400 },
-    { error: "Invalid upload reference.", status: 400 },
+    { error: "Pedido de documento inválido.", status: 400 },
     {
-      error: "The uploaded file was not found. Please upload it again.",
+      error: "O envio direto não está disponível nesta instalação.",
+      status: 400,
+    },
+    { error: "Referência de envio inválida.", status: 400 },
+    {
+      error: "O arquivo enviado não foi encontrado. Envie-o novamente.",
       status: 400,
     },
     { error: "Too many requests. Try again shortly.", status: 429 },
-    { error: "Unable to create the draft envelope.", status: 500 },
+    { error: "Não foi possível criar o rascunho.", status: 500 },
   ];
 
   for (const failure of nonFileFailures) {
@@ -199,7 +202,7 @@ test("non-file upload, direct-upload, rate-limit, and server errors keep the sel
     classifyEnvelopeCreateFailure({ error: null, status: 400 }),
     {
       clearSelectedFile: false,
-      message: "Something went wrong. Please try again.",
+      message: "Algo deu errado. Tente novamente.",
       target: "upload",
     },
   );

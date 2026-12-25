@@ -5,10 +5,10 @@
 export const PASSWORD_MIN_LENGTH = 15;
 export const PASSWORD_MAX_LENGTH = 128;
 
-export const PASSWORD_TOO_SHORT_MESSAGE = `Password must be at least ${PASSWORD_MIN_LENGTH} characters`;
-export const PASSWORD_TOO_LONG_MESSAGE = `Password must be at most ${PASSWORD_MAX_LENGTH} characters`;
+export const PASSWORD_TOO_SHORT_MESSAGE = `A senha precisa ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres`;
+export const PASSWORD_TOO_LONG_MESSAGE = `A senha pode ter no máximo ${PASSWORD_MAX_LENGTH} caracteres`;
 export const PASSWORD_BREACHED_MESSAGE =
-  "Choose a password that hasn't appeared in a breach";
+  "Escolha uma senha que não tenha aparecido em vazamentos";
 
 /** The length problem with a new password, or null when it fits. */
 export function newPasswordLengthError(password: string): string | null {
@@ -45,7 +45,7 @@ export function describePasswordRefusal(
     return PASSWORD_TOO_SHORT_MESSAGE;
   }
 
-  if (message.includes("compromised")) {
+  if (code === "PASSWORD_COMPROMISED" || message.includes("compromised")) {
     return PASSWORD_BREACHED_MESSAGE;
   }
 

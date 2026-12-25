@@ -60,7 +60,7 @@ export async function GET(
           new URL(request.url).searchParams.get("download") === "1"
             ? "attachment"
             : "inline"
-        }; filename="document.pdf"`,
+        }; filename="documento.pdf"`,
         "content-length": String(
           documentObject.contentLength ?? documentObject.body.length,
         ),
@@ -97,7 +97,7 @@ export async function GET(
 
     return NextResponse.json(
       {
-        error: "Unable to load this document.",
+        error: "Não foi possível carregar este documento.",
       },
       {
         headers: {

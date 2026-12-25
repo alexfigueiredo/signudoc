@@ -43,19 +43,19 @@ test("an administrator lets signers agree to electronic records when they finish
     await page.goto("/settings");
 
     const before = page.getByRole("radio", {
-      name: /Before they see the document/,
+      name: /Antes de verem o documento/,
     });
     const atFinish = page.getByRole("radio", {
-      name: /When they finish signing/,
+      name: /Ao concluir a assinatura/,
     });
 
     // Asking first is the default.
     await expect(before).toBeChecked();
     await atFinish.check();
-    await page
-      .getByRole("button", { name: "Save organization settings" })
-      .click();
-    await expect(page.getByText("Organization settings saved.")).toBeVisible();
+    await page.getByRole("button", { name: "Salvar configurações" }).click();
+    await expect(
+      page.getByText("Configurações da organização salvas."),
+    ).toBeVisible();
 
     await page.reload();
     await expect(atFinish).toBeChecked();
@@ -67,36 +67,38 @@ test("an administrator lets signers agree to electronic records when they finish
     );
 
     await page.goto("/envelopes/new");
-    await page.getByLabel("Envelope title").fill("Agree when finishing");
-    await page.getByLabel("Upload PDF").setInputFiles(pdfPath);
-    await page.getByRole("button", { name: "Next ->" }).click();
+    await page.getByLabel("Título do documento").fill("Agree when finishing");
+    await page.getByLabel("Enviar PDF").setInputFiles(pdfPath);
+    await page.getByRole("button", { name: "Avançar →" }).click();
     await expect(page).toHaveURL(/\/envelopes\/[^/]+\/signers$/);
 
-    await page.getByLabel("Signer 1 name").fill("Fern Finish");
-    await page.getByLabel("Signer 1 email").fill(SIGNER_EMAIL);
-    await page.getByRole("button", { name: "Next →" }).click();
+    await page.getByLabel("Nome do signatário 1").fill("Fern Finish");
+    await page.getByLabel("E-mail do signatário 1").fill(SIGNER_EMAIL);
+    await page.getByRole("button", { name: "Avançar →" }).click();
     await expect(page).toHaveURL(/\/prepare$/);
 
-    const placementTarget = page.getByLabel("Place Signature on page 1");
+    const placementTarget = page.getByLabel(
+      "Posicionar o campo Assinatura na página 1",
+    );
 
-    await page.getByRole("button", { exact: true, name: "Signature" }).click();
+    await page.getByRole("button", { exact: true, name: "Assinatura" }).click();
 
     const box = await placementTarget.boundingBox();
 
     await placementTarget.click({
       position: { x: box!.width * 0.3, y: box!.height * 0.6 },
     });
-    await expect(page.getByRole("status")).toHaveText("Saved");
-    await page.getByRole("button", { name: "Next →" }).click();
+    await expect(page.getByRole("status")).toHaveText("Salvo");
+    await page.getByRole("button", { name: "Avançar →" }).click();
     await expect(page).toHaveURL(/\/review$/);
-    await page.getByRole("button", { name: "Send envelope" }).click();
+    await page.getByRole("button", { name: "Enviar documento" }).click();
 
     const confirmation = page.getByRole("dialog", {
-      name: "Send this envelope?",
+      name: "Enviar este documento?",
     });
 
     await confirmation.getByRole("checkbox").check();
-    await confirmation.getByRole("button", { name: "Send now" }).click();
+    await confirmation.getByRole("button", { name: "Enviar agora" }).click();
     await expect(page).toHaveURL(/\/envelopes\/[^/]+$/);
     envelopeUrl = page.url();
   });
@@ -114,27 +116,31 @@ test("an administrator lets signers agree to electronic records when they finish
     await signerPage.goto(extractLink(invitation.text, "/sign/"));
 
     await expect(
-      signerPage.getByRole("img", { name: "Rendered PDF page 1" }),
+      signerPage.getByRole("img", { name: "Página 1" }),
     ).toBeVisible();
     await expect(
-      signerPage.getByRole("dialog", { name: "Before you sign" }),
+      signerPage.getByRole("dialog", { name: "Antes de assinar" }),
     ).toHaveCount(0);
 
     await signerPage
-      .getByRole("button", { exact: true, name: "Signature" })
+      .getByRole("button", { exact: true, name: "Assinatura" })
       .click();
     await signerPage
-      .getByRole("dialog", { name: "Add your signature" })
-      .getByRole("button", { name: "Apply signature" })
+      .getByRole("dialog", { name: "Adicione sua assinatura" })
+      .getByRole("button", { name: "Aplicar assinatura" })
       .click();
-    await signerPage.getByRole("button", { name: "Finish" }).click();
+    await signerPage.getByRole("button", { name: "Concluir" }).click();
 
-    const finish = signerPage.getByRole("dialog", { name: "Finish signing?" });
-    const finishButton = finish.getByRole("button", { name: "Finish signing" });
+    const finish = signerPage.getByRole("dialog", {
+      name: "Concluir a assinatura?",
+    });
+    const finishButton = finish.getByRole("button", {
+      name: "Concluir assinatura",
+    });
 
     await expect(
       finish.getByRole("region", {
-        name: "Electronic records and signatures disclosure",
+        name: "Informações sobre registros e assinaturas eletrônicos",
       }),
     ).toBeVisible();
     await expect(finishButton).toBeDisabled();
@@ -148,7 +154,7 @@ test("an administrator lets signers agree to electronic records when they finish
     );
     await finishOrdinarySigning(signerPage);
     await expect(finish.getByRole("alert")).toHaveText(
-      "Your agreement could not be saved right now.",
+      "Não foi possível salvar seu aceite agora.",
     );
     await expect(signerPage).not.toHaveURL(/\/done/);
 
@@ -159,9 +165,9 @@ test("an administrator lets signers agree to electronic records when they finish
 
   await test.step("the envelope records the agreement once", async () => {
     await page.goto(envelopeUrl);
-    await expect(page.getByText("Completed", { exact: true })).toBeVisible();
+    await expect(page.getByText("Concluído", { exact: true })).toBeVisible();
     await expect(
-      page.getByText(/agreed to use electronic records and signatures/),
+      page.getByText(/concordou em usar registros e assinaturas eletrônicos/),
     ).toHaveCount(1);
   });
 });

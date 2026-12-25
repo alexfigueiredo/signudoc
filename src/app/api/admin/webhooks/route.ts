@@ -66,7 +66,7 @@ export function POST(request: Request) {
         return NextResponse.json(
           {
             error:
-              "Choose at least one event, and keep the description to 200 characters.",
+              "Escolha pelo menos um evento e use no máximo 200 caracteres na descrição.",
           },
           { headers: noStore, status: 400 },
         );
