@@ -85,27 +85,30 @@ export function BrandLogo({
   );
 }
 
-/** The signature stroke on a tile in the accent color. Decorative: the link carries the name. */
+/**
+ * A page with a folded corner, cut into an S, on a tile in the accent color.
+ * Decorative: the link carries the name. Keep in step with src/app/icon.svg.
+ */
 export function BrandMark({ className = "" }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "inline-flex size-7 shrink-0 items-center justify-center rounded-[0.5625rem] bg-(--accent)",
+        "inline-flex size-7 shrink-0 rounded-[0.5625rem] bg-(--accent)",
         className,
       )}
     >
-      <svg
-        fill="none"
-        height="16"
-        stroke="#fff"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2.4"
-        viewBox="0 0 24 24"
-        width="16"
-      >
-        <path d="M4 16c3 0 4-8 7-8s2 7 5 7 2-3 4-3" />
+      <svg className="size-full" fill="none" viewBox="0 0 64 64">
+        <path
+          d="M22 11H37L48 22H29.75A2.75 2.75 0 0 0 29.75 27.5H42A6 6 0 0 1 48 33.5V47A6 6 0 0 1 42 53H18.5A2.5 2.5 0 0 1 16 50.5V45A2.5 2.5 0 0 1 18.5 42.5H34.25A2.75 2.75 0 0 0 34.25 37H22A6 6 0 0 1 16 31V17A6 6 0 0 1 22 11Z"
+          fill="#fff"
+        />
+        {/* The fold: the accent showing through, whatever color it is. */}
+        <path
+          d="M37 11L48 22H41A4 4 0 0 1 37 18Z"
+          fill="var(--accent)"
+          fillOpacity="0.5"
+        />
       </svg>
     </span>
   );

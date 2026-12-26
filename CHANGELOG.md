@@ -18,6 +18,12 @@ release says when it does.
   them to every page. A drawing used in several fields is sent, stored and
   embedded in the PDF once, and saving many fields takes one statement.
 
+### Changed
+
+- New SignuDoc mark: a page with a folded corner, cut into an S. It is in the
+  header, the browser tab and the icon phones use on the home screen. An
+  install's own logo still replaces it in the header.
+
 ## [0.10.0] - 2026-12-22
 
 Templates can be shared with a team and set up straight from a PDF, and small

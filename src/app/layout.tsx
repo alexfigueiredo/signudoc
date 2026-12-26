@@ -17,9 +17,6 @@ export const metadata: Metadata = {
   title: "SignuDoc",
   description:
     "Assinatura eletrônica gratuita para pequenas empresas. Envie e assine documentos sem complicação.",
-  icons: {
-    icon: "/icon.svg",
-  },
 };
 
 export default function RootLayout({

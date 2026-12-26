@@ -5,10 +5,8 @@
 >
   <rect width="64" height="64" rx="18" fill="#5340D6" />
   <path
-    d="M13 42C22 42 24.5 21 32.5 21C40.5 21 38 40 46 40C50.5 40 51 33.5 55 33.5"
-    stroke="#FFFFFF"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    stroke-width="6"
+    d="M22 11H37L48 22H29.75A2.75 2.75 0 0 0 29.75 27.5H42A6 6 0 0 1 48 33.5V47A6 6 0 0 1 42 53H18.5A2.5 2.5 0 0 1 16 50.5V45A2.5 2.5 0 0 1 18.5 42.5H34.25A2.75 2.75 0 0 0 34.25 37H22A6 6 0 0 1 16 31V17A6 6 0 0 1 22 11Z"
+    fill="#FFFFFF"
   />
+  <path d="M37 11L48 22H41A4 4 0 0 1 37 18Z" fill="#A99DF2" />
 </svg>
